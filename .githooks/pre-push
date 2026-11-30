@@ -1,0 +1,17 @@
+#!/bin/sh
+branch=$(git rev-parse --abbrev-ref HEAD)
+
+case "$branch" in
+    main|dev) exit 0 ;;
+esac
+
+pattern='^(feat/[0-9]+-[a-z0-9._-]+|(fix|docs|style|refactor|perf|test|build|ci|chore)/[a-z0-9._-]+)$'
+
+if ! printf '%s\n' "$branch" | grep -Eq "$pattern"; then
+    echo "pre-push: invalid branch name: $branch"
+    echo ""
+    echo "Expected: feat/<issue>-<short-name>   e.g. feat/12-login-screen"
+    echo "      or: <type>/<short-name>          e.g. fix/login-crash"
+    echo "Types:    feat fix docs style refactor perf test build ci chore"
+    exit 1
+fi

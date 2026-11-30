@@ -1,0 +1,37 @@
+#!/bin/sh
+branch=$(git rev-parse --abbrev-ref HEAD)
+case "$branch" in
+    main|dev)
+        echo "pre-commit: direct commits on $branch are not allowed. Create a branch."
+        exit 1 ;;
+esac
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+secrets=$(printf '%s\n' "$staged" | grep -E '(^|/)\.env(\..*)?$|\.pem$|\.key$' | grep -v '\.env\.example$')
+if [ -n "$secrets" ]; then
+    echo "pre-commit: refusing to commit secret files:"
+    printf '    %s\n' $secrets
+    exit 1
+fi
+
+if [ ! -x node_modules/.bin/prettier ]; then
+    echo "pre-commit: prettier not installed, skipping format check (CI will still check)."
+    exit 0
+fi
+
+files=$(printf '%s\n' "$staged" | grep -E '\.(js|jsx|ts|tsx|json|css|scss|md|yml|yaml)$')
+[ -z "$files" ] && exit 0
+
+bad=""
+for f in $files; do
+    if ! git show ":$f" | node_modules/.bin/prettier --check --stdin-filepath "$f" >/dev/null 2>&1; then
+        bad="$bad\n    $f"
+    fi
+done
+
+if [ -n "$bad" ]; then
+    printf "pre-commit: these files are not formatted:%b\n\n" "$bad"
+    echo "Run npm run format, then git add them again."
+    exit 1
+fi
