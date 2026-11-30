@@ -1,0 +1,76 @@
+name: CI
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  conventions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check branch name
+        run: |
+          branch="${{ github.head_ref }}"
+          pattern='^(feat/[0-9]+-[a-z0-9._-]+|(fix|docs|style|refactor|perf|test|build|ci|chore)/[a-z0-9._-]+)$'
+          printf '%s\n' "$branch" | grep -Eq "$pattern" || { echo "Invalid branch name: $branch"; exit 1; }
+      - name: Check commit messages
+        run: |
+          fail=0
+          for sha in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+            git log -1 --format=%B "$sha" > /tmp/msg
+            sh .githooks/commit-msg /tmp/msg || fail=1
+          done
+          exit $fail
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run lint
+
+  build:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --build
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8080/health && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - run: curl -fs http://localhost:8081 > /dev/null
+      - if: always()
+        run: docker compose down -v
+
+  mirror:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pixta-dev/repository-mirroring-action@v1
+        with:
+          target_repo_url: ${{ secrets.MIRROR_URL }}
+          ssh_private_key: ${{ secrets.MIRROR_SSH_KEY }}
