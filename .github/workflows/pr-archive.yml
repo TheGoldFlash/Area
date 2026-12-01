@@ -1,0 +1,69 @@
+name: PR archive
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  author-notes:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check author notes are filled
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          notes=$(printf '%s\n' "$BODY" | awk '/^## Author notes/{f=1;next} /^## /{f=0} f' \
+            | sed 's/<!--.*-->//g' | tr -d '[:space:]')
+          if [ -z "$notes" ]; then
+            echo "Fill the 'Author notes' section of the PR description."
+            exit 1
+          fi
+
+  archive:
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr view "$PR" --json number,title,author,headRefName,baseRefName,createdAt,mergedAt,mergedBy,labels,body,commits,files,reviews > /tmp/pr.json
+          jq -r '
+            "# PR #\(.number): \(.title)\n",
+            "| | |", "|---|---|",
+            "| Author | \(.author.login) |",
+            "| Branch | `\(.headRefName)` into `\(.baseRefName)` |",
+            "| Opened | \(.createdAt) |",
+            "| Merged | \(.mergedAt) by \(.mergedBy.login) |",
+            "| Labels | \([.labels[].name] | join(", ")) |\n",
+            "## Description\n", (.body // "_empty_"), "",
+            "## Commits\n", (.commits[] | "- `\(.oid[0:7])` \(.messageHeadline)"), "",
+            "## Files changed\n", (.files[] | "- `\(.path)` (+\(.additions) -\(.deletions))"), "",
+            "## Reviews\n",
+            (if (.reviews | length) == 0 then "None" else (.reviews[] | "- \(.author.login): \(.state)") end)
+          ' /tmp/pr.json > /tmp/PR-$PR.md
+      - name: Push to pr-archive branch
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin pr-archive >/dev/null; then
+            git switch pr-archive
+          else
+            git switch --orphan pr-archive
+          fi
+          mkdir -p archive
+          cp /tmp/PR-$PR.md archive/
+          git add archive
+          git commit -m "docs(archive): add PR #$PR"
+          git push origin pr-archive

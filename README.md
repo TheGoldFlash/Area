@@ -1,25 +1,38 @@
 # AREA
 
-AREA is an Epitech project for automating tasks across online services. Users build workflows that start with an action, run one or more reactions, and can branch on a condition.
+Automation platform for developers: connect actions to reactions, build your own automations or pick ready-made ones, organized by project.
 
-## Project components
+## Stack
 
-- **Application server** · Node.js handles service integrations, event detection, and workflow execution.
-- **Web client** · React with Vite lets users build and manage workflows.
-- **Android client** · Lets users monitor workflows and enable or disable them.
-- **Database** · PostgreSQL stores accounts, workflow definitions, and execution history.
+Node.js (Express) backend, React (Vite) web client, PostgreSQL, Docker Compose.
 
-## Project status
+## Getting started
 
-The project is at the planning milestone. The first MVP will demonstrate a workflow with one trigger, one condition, and at least two reactions. The planned local environment uses Docker Compose, and the server API will be documented with OpenAPI.
+```sh
+git clone git@github.com:TheGoldFlash/Area.git
+cd Area
+./setup.sh
+cp .env.example .env
+docker compose up --build
+```
 
-## Documentation
+- Server: http://localhost:8080/health
+- Web client: http://localhost:8081
 
-- [Technology recommendation](docs/technology-recommendation.md)
+Rerun `./setup.sh` after any pull that changes it.
 
-## Contributors
+## Conventions
 
-- Alexandre Adikpeto, [alexpstar](https://github.com/alexpstar)
-- Ilona Dolbec, [IlonaDolbec](https://github.com/IlonaDolbec)
-- Noah Auroy, [ChifuyuOnWish](https://github.com/ChifuyuOnWish)
-- Nathan Genet, [TheGoldFlash](https://github.com/TheGoldFlash)
+- Branches: `feat/<issue>-<name>` for features, `<type>/<name>` otherwise (`fix`, `docs`, `refactor`, `chore`...)
+- Commits: `<type>(<scope>): <description>`, scope optional
+- Every PR uses the template and fills **Author notes**, which go to the `pr-archive` branch on merge.
+
+## Scripts
+
+| Command                   | What it does                            |
+| ------------------------- | --------------------------------------- |
+| `npm run lint`            | ESLint on every workspace               |
+| `npm run format`          | Format everything with Prettier         |
+| `npm run format:check`    | Check formatting without changing files |
+| `npm run dev -w backend`  | Backend with auto-reload                |
+| `npm run dev -w frontend` | Vite dev server                         |
