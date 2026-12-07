@@ -1,14 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import * as OpenApiValidator from 'express-openapi-validator';
+import { parse } from 'yaml';
 import { db } from './db.js';
+import { notFound, errorHandler } from './errors.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
 
+const specPath = fileURLToPath(new URL('../openapi.yaml', import.meta.url));
+const spec = parse(readFileSync(specPath, 'utf8'));
+
 app.use(express.json());
+
+app.get('/openapi.json', (req, res) => res.json(spec));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
+
+app.use(
+  OpenApiValidator.middleware({
+    apiSpec: specPath,
+    validateRequests: { allErrors: true },
+  }),
+);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', uptime: process.uptime() });
 });
+
+app.use(notFound);
+app.use(errorHandler);
 
 await db.migrate.latest();
 app.listen(port, () => console.log(`Backend listening on ${port}`));
