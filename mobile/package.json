@@ -1,0 +1,16 @@
+{
+  "name": "area-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "android": "expo run:android",
+    "export:android": "expo export --platform android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "expo": "~54.0.36",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  }
+}

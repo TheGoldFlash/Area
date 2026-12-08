@@ -1,0 +1,4 @@
+.expo/
+android/
+dist/
+node_modules/
