@@ -6,7 +6,6 @@ import { toHttpError } from '../src/services/http.js';
 import { RegistryError } from '../src/services/errors.js';
 import { HttpError } from '../src/errors.js';
 
-
 test('enregistre un service et retrouve son node', async () => {
   const r = new ServiceRegistry();
   r.register(echoService);
