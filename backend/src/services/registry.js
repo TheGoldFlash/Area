@@ -4,11 +4,11 @@ export const NODE_KINDS = ['trigger', 'condition', 'reaction'];
 
 /**
  * @typedef {Object} NodeDef
- * @property {string} name              ex: "send_message"
+ * @property {string} name
  * @property {'trigger'|'condition'|'reaction'} kind
  * @property {string} [description]
- * @property {object} configSchema      JSON Schema des paramètres
- * @property {object} outputSchema      JSON Schema des clés produites (sert aux key paths)
+ * @property {object} configSchema
+ * @property {object} outputSchema
  * @property {(config: object, ctx: object) => Promise<object>} execute
  *
  * @typedef {Object} ServiceDef
@@ -40,8 +40,8 @@ function assertValidService(service) {
 }
 
 export class ServiceRegistry {
-  #services = new Map(); // nom du service -> service
-  #nodes = new Map();    // "service.node" -> { service, node }
+  #services = new Map();
+  #nodes = new Map();
 
   register(service) {
     assertValidService(service);
@@ -54,7 +54,6 @@ export class ServiceRegistry {
     }
   }
 
-  /** id = "discord.send_message" */
   getNode(id) {
     const entry = this.#nodes.get(id);
     if (!entry) throw new RegistryError('NODE_NOT_FOUND', `Node inconnu : ${id}`);
@@ -76,5 +75,4 @@ export class ServiceRegistry {
   }
 }
 
-// Instance partagée par l'application. Les tests créent la leur.
 export const registry = new ServiceRegistry();
