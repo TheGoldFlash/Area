@@ -16,9 +16,22 @@ paths:
                 properties:
                   status: { type: string, example: ok }
                   uptime: { type: number }
+  /about.json:
+    get:
+      summary: Catalogue of services, actions and reactions
+      description: >
+        Built from the block registry (no separate catalogue). Clients use it
+        to build their screens. `actions` are the blocks of kind `trigger`.
+        `schemaVersion` is incremented only for breaking changes of this format.
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/About' }
   /auth/register:
     post:
-      summary: 'Create an account (implemented in #10)'
+      summary: 'Create an account'
       requestBody:
         required: true
         content:
@@ -32,11 +45,100 @@ paths:
                 email: { type: string, format: email, maxLength: 255 }
                 password: { type: string, minLength: 8, maxLength: 128 }
       responses:
-        '201': { description: Account created }
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
         '400': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      summary: Log in and get a token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      summary: Log out (client deletes its token)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      summary: Current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The logged-in user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
 components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
+    About:
+      type: object
+      required: [schemaVersion, services]
+      properties:
+        schemaVersion: { type: integer, example: 1 }
+        services:
+          type: array
+          items: { $ref: '#/components/schemas/AboutService' }
+    AboutService:
+      type: object
+      required: [name, description, actions, reactions, conditions]
+      properties:
+        name: { type: string, example: echo }
+        description: { type: string, example: Test service }
+        actions:
+          type: array
+          description: Blocks of kind `trigger`
+          items: { $ref: '#/components/schemas/AboutBlock' }
+        reactions:
+          type: array
+          description: Blocks of kind `reaction`
+          items: { $ref: '#/components/schemas/AboutBlock' }
+        conditions:
+          type: array
+          description: Blocks of kind `condition`
+          items: { $ref: '#/components/schemas/AboutBlock' }
+    AboutBlock:
+      type: object
+      required: [id, kind, description, params, publishes]
+      properties:
+        id: { type: string, example: echo.say }
+        kind: { type: string, enum: [trigger, condition, reaction] }
+        description: { type: string }
+        params:
+          type: object
+          description: JSON Schema of the params the block accepts
+        publishes:
+          type: object
+          description: JSON Schema of the keys the block publishes
     Error:
       type: object
       required: [error]
@@ -54,6 +156,14 @@ components:
                 properties:
                   path: { type: string }
                   message: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        email: { type: string, format: email }
+        created_at: { type: string, format: date-time }
+        confirmed_at: { type: [string, 'null'], format: date-time }
   responses:
     Error:
       description: Error
