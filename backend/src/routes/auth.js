@@ -2,6 +2,8 @@ import { Router } from 'express';
 import argon2 from 'argon2';
 import { db } from '../db.js';
 import { HttpError } from '../errors.js';
+import { signToken } from '../auth/jwt.js';
+import { requireAuth } from '../auth/requireAuth.js';
 
 export const authRouter = Router();
 
@@ -22,4 +24,21 @@ authRouter.post('/register', async (req, res) => {
     }
     throw err;
   }
+});
+
+const DUMMY_HASH = await argon2.hash('timing-equalizer');
+
+authRouter.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+  const user = await db('users').whereRaw('lower(email) = lower(?)', [email]).first();
+  const valid = await argon2.verify(user?.password_hash ?? DUMMY_HASH, password);
+  if (!user || !valid) {
+    throw new HttpError(401, 'invalid_credentials', 'Invalid email or password');
+  }
+  const token = await signToken(user);
+  res.json({ token, user: { id: user.id, username: user.username, email: user.email } });
+});
+
+authRouter.post('/logout', requireAuth, (req, res) => {
+  res.status(204).end();
 });
