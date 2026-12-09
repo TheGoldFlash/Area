@@ -9,6 +9,8 @@ import { notFound, errorHandler } from './errors.js';
 import { aboutRouter } from './routes/about.js';
 import { registerAllServices } from './blocks/index.js';
 import { authRouter } from './routes/auth.js';
+import { requireAuth } from './auth/requireAuth.js';
+import { HttpError } from './errors.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -33,6 +35,15 @@ app.get('/health', (req, res) => {
 });
 
 app.use('/auth', authRouter);
+
+app.get('/me', requireAuth, async (req, res) => {
+  const user = await db('users')
+    .select('id', 'username', 'email', 'confirmed_at', 'created_at')
+    .where({ id: req.user.id })
+    .first();
+  if (!user) throw new HttpError(401, 'invalid_token', 'User no longer exists');
+  res.json(user);
+});
 
 app.use(aboutRouter);
 app.use(notFound);
