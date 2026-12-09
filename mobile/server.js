@@ -41,3 +41,37 @@ export async function checkServer(serverUrl) {
     clearTimeout(timeout);
   }
 }
+
+export async function authRequest(serverUrl, path, { body, token } = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const response = await fetch(`${serverUrl}${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = new Error(data?.error?.message || `Request failed (HTTP ${response.status}).`);
+      error.status = response.status;
+      throw error;
+    }
+    if (!data || typeof data !== 'object') {
+      throw new Error('The server returned an unexpected response.');
+    }
+    return data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('The request timed out.');
+    if (error instanceof TypeError) throw new Error('Could not reach the server.');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}

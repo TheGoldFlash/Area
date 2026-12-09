@@ -7,3 +7,4 @@
 !package-lock.json
 !plugins/
 !plugins/withLocalHttp.js
+!Account.js

@@ -25,7 +25,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY App.js app.json index.js server.js ./
+COPY Account.js App.js app.json index.js server.js ./
 COPY plugins ./plugins
 RUN npx --no-install expo prebuild --platform android --no-install \
     && cd android \

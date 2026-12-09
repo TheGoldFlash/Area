@@ -4,7 +4,7 @@
     "slug": "area-mobile",
     "version": "0.1.0",
     "platforms": ["android"],
-    "plugins": ["./plugins/withLocalHttp"],
+    "plugins": ["./plugins/withLocalHttp", "expo-secure-store"],
     "android": {
       "package": "com.thegoldflash.area"
     }
