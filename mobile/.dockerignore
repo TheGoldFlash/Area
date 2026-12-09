@@ -1,0 +1,9 @@
+**
+!App.js
+!app.json
+!index.js
+!server.js
+!package.json
+!package-lock.json
+!plugins/
+!plugins/withLocalHttp.js

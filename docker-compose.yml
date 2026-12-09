@@ -24,14 +24,26 @@ services:
       db:
         condition: service_healthy
 
+  client_mobile:
+    platform: linux/amd64
+    build: ./mobile
+    volumes:
+      - mobile_apk:/apk
+
   client_web:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     ports:
       - '8081:80'
+    volumes:
+      - mobile_apk:/apk:ro
     depends_on:
-      - server
+      server:
+        condition: service_started
+      client_mobile:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
+  mobile_apk:

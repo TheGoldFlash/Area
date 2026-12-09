@@ -4,6 +4,7 @@
     "slug": "area-mobile",
     "version": "0.1.0",
     "platforms": ["android"],
+    "plugins": ["./plugins/withLocalHttp"],
     "android": {
       "package": "com.thegoldflash.area"
     }
