@@ -8,6 +8,7 @@ import { db } from './db.js';
 import { notFound, errorHandler } from './errors.js';
 import { aboutRouter } from './routes/about.js';
 import { registerAllServices } from './blocks/index.js';
+import { authRouter } from './routes/auth.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -30,6 +31,9 @@ app.use(
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', uptime: process.uptime() });
 });
+
+app.use('/auth', authRouter);
+
 app.use(aboutRouter);
 app.use(notFound);
 app.use(errorHandler);
