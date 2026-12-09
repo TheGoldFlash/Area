@@ -4,6 +4,7 @@ import { BlockRegistry } from '../src/blocks/registry.js';
 import { defineBlock } from '../src/blocks/block.js';
 import { defineService } from '../src/blocks/service.js';
 import { echoService } from '../src/blocks/echo/index.js';
+import { toHttpError } from '../src/blocks/http.js';
 
 test('registers a service and finds its block', async () => {
   const r = new BlockRegistry();
@@ -23,9 +24,19 @@ test('unknown block', () => {
   assert.throws(() => new BlockRegistry().getBlock('a.b'), { code: 'BLOCK_NOT_FOUND' });
 });
 
-test('validate throws INVALID_PARAMS with zod issues', () => {
+test('validation errors preserve zod issues in the HTTP error', () => {
   const block = echoService.blocks[0];
-  assert.throws(() => block.validate({ text: 1 }), { code: 'INVALID_PARAMS' });
+  assert.throws(
+    () => block.validate({ text: 1 }),
+    (error) => {
+      assert.equal(error.code, 'INVALID_PARAMS');
+      const httpError = toHttpError(error);
+      assert.equal(httpError.status, 400);
+      assert.ok(Array.isArray(httpError.details));
+      assert.ok(httpError.details.length > 0);
+      return true;
+    },
+  );
 });
 
 test('defineBlock rejects a bad id or kind', () => {
