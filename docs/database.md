@@ -128,7 +128,7 @@ Nodes are stored as a JSON array inside the workflow instead of a separate table
 
 Rules (enforced in `validateWorkflow`, not by the database): exactly one trigger and it comes first, at most one condition, no nested conditions.
 
-_The exact JSON format is owned by the workflow validation issue; update this section if it changes._
+_Format confirmed by `validateWorkflow` (#14). Rules and group decisions: see `docs/workflow-rules.md`._
 
 ## Relations
 
