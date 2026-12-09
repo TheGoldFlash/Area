@@ -1,8 +1,7 @@
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { z } from 'zod';
 import { registry as defaultRegistry } from '../blocks/registry.js';
 
-const toSchema = (schema) =>
-  zodToJsonSchema(schema, { target: 'jsonSchema7', $refStrategy: 'none' });
+const toSchema = (schema) => z.toJSONSchema(schema, { target: 'draft-7' });
 
 function describeBlock(block) {
   return {
