@@ -1,42 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ServiceRegistry } from '../src/services/registry.js';
-import { echoService } from '../src/services/echo/index.js';
-import { toHttpError } from '../src/services/http.js';
-import { RegistryError } from '../src/services/errors.js';
-import { HttpError } from '../src/errors.js';
+import { BlockRegistry } from '../src/blocks/registry.js';
+import { defineBlock } from '../src/blocks/block.js';
+import { defineService } from '../src/blocks/service.js';
+import { echoService } from '../src/blocks/echo/index.js';
 
-test('enregistre un service et retrouve son node', async () => {
-  const r = new ServiceRegistry();
-  r.register(echoService);
-  const node = r.getNode('echo.say');
-  assert.deepEqual(await node.execute({ text: 'hi' }, {}), { echoed: 'hi' });
+test('registers a service and finds its block', async () => {
+  const r = new BlockRegistry();
+  r.registerService(echoService);
+  const block = r.getBlock('echo.say');
+  const params = block.validate({ text: 'hi' });
+  assert.deepEqual(await block.execute({ params }), { echoed: 'hi' });
 });
 
-test('refuse un service en double', () => {
-  const r = new ServiceRegistry();
-  r.register(echoService);
-  assert.throws(() => r.register(echoService), { code: 'DUPLICATE_SERVICE' });
+test('rejects duplicate services', () => {
+  const r = new BlockRegistry();
+  r.registerService(echoService);
+  assert.throws(() => r.registerService(echoService), { code: 'DUPLICATE_SERVICE' });
 });
 
-test('node inconnu', () => {
-  const r = new ServiceRegistry();
-  assert.throws(() => r.getNode('nope.nothing'), { code: 'NODE_NOT_FOUND' });
+test('unknown block', () => {
+  assert.throws(() => new BlockRegistry().getBlock('a.b'), { code: 'BLOCK_NOT_FOUND' });
 });
 
-test('refuse un node avec un kind invalide', () => {
-  const r = new ServiceRegistry();
-  const bad = { name: 'x', nodes: [{ name: 'n', kind: 'wat', execute() {} }] };
-  assert.throws(() => r.register(bad), { code: 'INVALID_NODE' });
-});
-test('node introuvable devient un 404', () => {
-  const err = toHttpError(new RegistryError('NODE_NOT_FOUND', 'Node inconnu : x'));
-  assert.ok(err instanceof HttpError);
-  assert.equal(err.status, 404);
-  assert.equal(err.code, 'not_found');
+test('validate throws INVALID_PARAMS with zod issues', () => {
+  const block = echoService.blocks[0];
+  assert.throws(() => block.validate({ text: 1 }), { code: 'INVALID_PARAMS' });
 });
 
-test('les autres erreurs ne sont pas modifiées', () => {
-  const original = new RegistryError('INVALID_NODE', 'bug');
-  assert.equal(toHttpError(original), original);
+test('defineBlock rejects a bad id or kind', () => {
+  const ok = { kind: 'reaction', execute() {} };
+  assert.throws(() => defineBlock({ ...ok, id: 'nodot' }), { code: 'INVALID_BLOCK' });
+  assert.throws(() => defineBlock({ ...ok, id: 'a.b', kind: 'wat' }), { code: 'INVALID_BLOCK' });
+});
+
+test('defineService rejects a block from another service', () => {
+  const b = defineBlock({ id: 'other.x', kind: 'reaction', execute() {} });
+  assert.throws(() => defineService({ name: 'echo', blocks: [b] }), { code: 'INVALID_SERVICE' });
 });
