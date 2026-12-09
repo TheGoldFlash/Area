@@ -16,6 +16,19 @@ paths:
                 properties:
                   status: { type: string, example: ok }
                   uptime: { type: number }
+  /about.json:
+    get:
+      summary: Catalogue of services, actions and reactions
+      description: >
+        Built from the block registry (no separate catalogue). Clients use it
+        to build their screens. `actions` are the blocks of kind `trigger`.
+        `schemaVersion` is incremented only for breaking changes of this format.
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/About' }
   /auth/register:
     post:
       summary: 'Create an account (implemented in #10)'
@@ -37,6 +50,45 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
 components:
   schemas:
+    About:
+      type: object
+      required: [schemaVersion, services]
+      properties:
+        schemaVersion: { type: integer, example: 1 }
+        services:
+          type: array
+          items: { $ref: '#/components/schemas/AboutService' }
+    AboutService:
+      type: object
+      required: [name, description, actions, reactions, conditions]
+      properties:
+        name: { type: string, example: echo }
+        description: { type: string, example: Test service }
+        actions:
+          type: array
+          description: Blocks of kind `trigger`
+          items: { $ref: '#/components/schemas/AboutBlock' }
+        reactions:
+          type: array
+          description: Blocks of kind `reaction`
+          items: { $ref: '#/components/schemas/AboutBlock' }
+        conditions:
+          type: array
+          description: Blocks of kind `condition`
+          items: { $ref: '#/components/schemas/AboutBlock' }
+    AboutBlock:
+      type: object
+      required: [id, kind, description, params, publishes]
+      properties:
+        id: { type: string, example: echo.say }
+        kind: { type: string, enum: [trigger, condition, reaction] }
+        description: { type: string }
+        params:
+          type: object
+          description: JSON Schema of the params the block accepts
+        publishes:
+          type: object
+          description: JSON Schema of the keys the block publishes
     Error:
       type: object
       required: [error]
