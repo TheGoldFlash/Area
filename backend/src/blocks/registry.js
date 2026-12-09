@@ -1,6 +1,5 @@
 import { RegistryError } from './errors.js';
 
-/** Single place where services and their blocks are known. Filled once at start-up. */
 export class BlockRegistry {
   #services = new Map();
   #blocks = new Map();
