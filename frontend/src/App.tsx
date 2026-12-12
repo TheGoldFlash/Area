@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router';
 import { api } from './api';
+import AuthPage from './auth/AuthPage';
 import { getToken, setToken, subscribeToToken } from './auth/session';
 
 function PublicLayout() {
@@ -83,8 +84,8 @@ export default function App() {
           <Route element={<Shell />}>
             <Route index element={<Home />} />
             <Route element={<PublicLayout />}>
-              <Route path="login" element={<h1>Log in</h1>} />
-              <Route path="register" element={<h1>Register</h1>} />
+              <Route path="login" element={<AuthPage key="login" mode="login" />} />
+              <Route path="register" element={<AuthPage key="register" mode="register" />} />
             </Route>
             <Route element={<PrivateLayout />}>
               <Route path="workflows" element={<h1>Workflows</h1>} />
