@@ -33,34 +33,6 @@ Branches never merge and nothing can be nested, so cycles cannot be expressed.
    (number, boolean). Here we only check that `params` is an object. Full
    validation comes with key path validation (#15), which understands templates.
 
-## Key path references (#15)
-
-Params can contain `{{ node.key }}`, where `node` is a node **id** and `key` a
-key declared in the `publishes` schema of that node's block. Spaces inside the
-braces are allowed. They are checked on save, in every string of the params
-(nested objects and arrays included).
-
-A node can only reference a node that:
-
-- exists in the workflow;
-- runs before it (not itself, not a later node);
-- is on the same path: before the condition, or in the same branch.
-
-Group decisions:
-
-1. Key paths are checked only when the structure is valid, to avoid noise.
-2. Only `node.key` is supported (one level). `{{ n1.a.b }}` is refused.
-3. The parser lives in `references.js` so the engine can reuse it for runtime
-   substitution (#19).
-
-| Code              | Meaning                                          |
-| ----------------- | ------------------------------------------------ |
-| INVALID_REFERENCE | The braces do not hold `node.key`                |
-| UNKNOWN_NODE      | The node id does not exist                       |
-| NODE_NOT_BEFORE   | The node is the same node or runs later          |
-| OTHER_BRANCH      | The node is in the other branch of the condition |
-| UNKNOWN_KEY       | The block does not publish this key              |
-
 ## Error codes
 
 | Code                 | Meaning                                                   |
