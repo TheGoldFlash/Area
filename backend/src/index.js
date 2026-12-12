@@ -11,6 +11,7 @@ import { registerAllServices } from './blocks/index.js';
 import { authRouter } from './routes/auth.js';
 import { requireAuth } from './auth/requireAuth.js';
 import { HttpError } from './errors.js';
+import { workflowsRouter } from './routes/workflows.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -45,10 +46,18 @@ app.get('/me', requireAuth, async (req, res) => {
   res.json(user);
 });
 
+app.use('/workflows', workflowsRouter);
+
 app.use(aboutRouter);
 app.use(notFound);
 app.use(errorHandler);
 
 registerAllServices();
 await db.migrate.latest();
+
+import { startScheduler } from './hooks/scheduler.js';
+
+const hookInterval = Number(process.env.HOOK_INTERVAL_SECONDS ?? 30);
+if (hookInterval > 0) await startScheduler(hookInterval); // 0 = off (tests)
+
 app.listen(port, () => console.log(`Backend listening on ${port}`));

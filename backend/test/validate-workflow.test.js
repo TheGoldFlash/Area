@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BlockRegistry } from '../src/blocks/registry.js';
 import { defineBlock } from '../src/blocks/block.js';
 import { defineService } from '../src/blocks/service.js';
-import { validateWorkflow } from '../src/workflows/validate.js';
+import { validateWorkflow } from '../src/workflows/validateWorkflow.js';
 
 const block = (id, kind) => defineBlock({ id, kind, execute: async () => ({}) });
 const reg = new BlockRegistry();
