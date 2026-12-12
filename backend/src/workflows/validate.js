@@ -1,5 +1,6 @@
 import { HttpError } from '../errors.js';
 import { registry as defaultRegistry } from '../blocks/registry.js';
+import { validateKeyPaths } from './key-paths.js';
 
 const KINDS = ['trigger', 'condition', 'reaction'];
 const BRANCHES = ['true', 'false'];
@@ -91,6 +92,7 @@ export function validateWorkflow(definition, registry = defaultRegistry) {
   if (!nodes.some((n) => n?.kind === 'reaction')) {
     add(null, 'NO_REACTION', 'A workflow needs at least one reaction');
   }
+  if (errors.length === 0) errors.push(...validateKeyPaths(nodes, registry));
 
   return errors;
 }
