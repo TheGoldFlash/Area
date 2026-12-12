@@ -2,6 +2,17 @@ import { z } from 'zod';
 import { defineBlock } from '../block.js';
 import { defineService } from '../service.js';
 
+// Test trigger: no params, fires only when started by hand (tests, engine dev)
+const manual = defineBlock({
+  id: 'echo.manual',
+  kind: 'trigger',
+  params: z.object({}),
+  publishes: z.object({ triggeredAt: z.string() }),
+  async execute() {
+    return { triggeredAt: new Date().toISOString() };
+  },
+});
+
 const say = defineBlock({
   id: 'echo.say',
   kind: 'reaction',
@@ -15,5 +26,5 @@ const say = defineBlock({
 export const echoService = defineService({
   name: 'echo',
   description: 'Test service',
-  blocks: [say],
+  blocks: [manual, say],
 });

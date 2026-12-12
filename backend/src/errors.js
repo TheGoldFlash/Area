@@ -37,6 +37,9 @@ export function errorHandler(err, req, res, next) {
       : err.type === 'entity.parse.failed'
         ? 'invalid_json'
         : (CODES[status] ?? 'bad_request');
-  const details = (err.errors ?? err.details)?.map((e) => ({ path: e.path, message: e.message }));
+  const details =
+    err instanceof HttpError
+      ? err.details
+      : err.errors?.map((e) => ({ path: e.path, message: e.message }));
   res.status(status).json({ error: { code, message: err.message, ...(details && { details }) } });
 }

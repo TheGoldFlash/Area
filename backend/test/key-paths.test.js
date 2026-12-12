@@ -6,7 +6,7 @@ import { defineBlock } from '../src/blocks/block.js';
 import { defineService } from '../src/blocks/service.js';
 import { parseReferences } from '../src/workflows/references.js';
 import { validateKeyPaths } from '../src/workflows/key-paths.js';
-import { validateWorkflow } from '../src/workflows/validate.js';
+import { validateWorkflow } from '../src/workflows/validateWorkflow.js';
 
 const block = (id, kind, publishes) =>
   defineBlock({ id, kind, publishes, execute: async () => ({}) });
