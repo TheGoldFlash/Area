@@ -9,7 +9,18 @@ const manual = defineBlock({
   params: z.object({}),
   publishes: z.object({ triggeredAt: z.string() }),
   async execute() {
-    return { triggeredAt: new Date().toISOString() };
+    return [];
+  },
+});
+
+const tick = defineBlock({
+  id: 'echo.tick',
+  kind: 'trigger',
+  params: z.object({}),
+  publishes: z.object({ tickAt: z.string() }),
+  async execute() {
+    const tickAt = new Date().toISOString();
+    return [{ key: tickAt, data: { tickAt } }];
   },
 });
 
@@ -26,5 +37,5 @@ const say = defineBlock({
 export const echoService = defineService({
   name: 'echo',
   description: 'Test service',
-  blocks: [manual, say],
+  blocks: [manual, tick, say],
 });
