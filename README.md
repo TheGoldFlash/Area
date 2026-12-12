@@ -36,3 +36,11 @@ Rerun `./setup.sh` after any pull that changes it.
 | `npm run format:check`    | Check formatting without changing files |
 | `npm run dev -w backend`  | Backend with auto-reload                |
 | `npm run dev -w frontend` | Vite dev server                         |
+
+### Web client API URL
+
+The web client uses `/api` by default. Vite proxies local development requests to
+`http://localhost:8080`, and the Compose web container proxies them to the
+backend service. Set `VITE_API_URL` in `frontend/.env.local` before starting Vite
+or building the frontend to use a different API URL. A different origin must
+allow the web client's origin through CORS.
