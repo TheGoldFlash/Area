@@ -1,4 +1,4 @@
-import db from '../db.js';
+import { db } from '../db.js';
 import { registry } from '../blocks/registry.js';
 import { createRunStore } from './run-store.js';
 import { executeRun } from './execute-run.js';
