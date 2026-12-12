@@ -1,6 +1,6 @@
 # Workflow rules
 
-`validateWorkflow(definition)` (`backend/src/workflows/validate.js`) runs when a
+`validateWorkflow(definition)` (`backend/src/workflows/validateWorkflow.js`) runs when a
 workflow is created or updated and returns every problem found, each with the id
 of the faulty node. An empty list means the workflow is valid.
 

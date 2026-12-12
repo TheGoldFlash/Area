@@ -11,6 +11,7 @@ import { registerAllServices } from './blocks/index.js';
 import { authRouter } from './routes/auth.js';
 import { requireAuth } from './auth/requireAuth.js';
 import { HttpError } from './errors.js';
+import { workflowsRouter } from './routes/workflows.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -44,6 +45,8 @@ app.get('/me', requireAuth, async (req, res) => {
   if (!user) throw new HttpError(401, 'invalid_token', 'User no longer exists');
   res.json(user);
 });
+
+app.use('/workflows', workflowsRouter);
 
 app.use(aboutRouter);
 app.use(notFound);
