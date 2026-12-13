@@ -5,11 +5,26 @@ export async function executeRun(
 ) {
   const run = await store.createRun(workflow.id);
   const outputs = {};
+  let chosenBranch = null;
   let failure = null;
 
   try {
     for (const node of workflow.definition.nodes) {
       const input = node.params ?? {};
+
+      if (node.branch !== undefined && node.branch !== chosenBranch) {
+        const now = clock();
+        await store.saveNodeResult({
+          runId: run.id,
+          nodeId: node.id,
+          status: 'skipped',
+          input,
+          startedAt: now,
+          finishedAt: now,
+        });
+        continue;
+      }
+
       const startedAt = clock();
       let result;
 
@@ -34,6 +49,7 @@ export async function executeRun(
         break;
       }
       outputs[node.id] = result.output;
+      if (node.kind === 'condition') chosenBranch = result.output.result ? 'true' : 'false';
     }
   } catch (err) {
     await store.finishRun(run.id, 'failed', clock());
@@ -47,12 +63,13 @@ export async function executeRun(
 
 async function runNode(node, input, { run, registry, outputs, triggerPayload }) {
   if (node.kind === 'trigger') return triggerPayload;
-  if (node.kind === 'condition') {
-    throw new Error('Conditions are not supported yet (see #18)');
-  }
   const block = registry.getBlock(node.type);
   const params = block.validate(input);
-  return block.execute({ params, outputs, run: { id: run.id } });
+  const output = await block.execute({ params, outputs, run: { id: run.id } });
+  if (node.kind === 'condition' && typeof output?.result !== 'boolean') {
+    throw new Error(`Condition ${node.type} must publish a boolean "result"`);
+  }
+  return output;
 }
 
 function describeError(err) {
