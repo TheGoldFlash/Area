@@ -76,6 +76,16 @@ Remembers which trigger occurrences were already processed, so the same event ne
 
 `UNIQUE (workflow_id, event_key)`. The engine inserts with `ON CONFLICT DO NOTHING` and only runs the workflow when a row was inserted.
 
+### `hook_cursors`
+
+Where the last poll of a workflow's trigger stopped, so the next `fetch(since)` only asks for what is new. Deduplication does not rely on it, `hook_events` does.
+
+| Column      | Type        | Notes                                               |
+| ----------- | ----------- | --------------------------------------------------- |
+| workflow_id | uuid        | PK, FK `workflows.id`, on delete cascade            |
+| cursor      | text        | provider position: the last item's `cursor` or `id` |
+| updated_at  | timestamptz | default now                                         |
+
 ## Workflow definition (`workflows.definition`)
 
 Nodes are stored as a JSON array inside the workflow instead of a separate table. Adding a new node type needs no migration, and the number of nodes per workflow is not limited by the schema.
@@ -138,4 +148,5 @@ erDiagram
   workflows ||--o{ runs : has
   runs ||--o{ node_results : records
   workflows ||--o{ hook_events : dedups
+  workflows ||--o| hook_cursors : tracks
 ```
