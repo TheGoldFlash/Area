@@ -8,7 +8,7 @@ export async function executeRun(
   const run = await store.createRun(workflow.id);
   const outputs = Object.create(null);
   let failure = null;
-  let chosenBranch;
+  let chosenBranch = null;
 
   try {
     for (const node of workflow.definition.nodes) {
@@ -34,9 +34,6 @@ export async function executeRun(
       try {
         if (node.kind !== 'trigger') input = substitute(params, outputs);
         const output = await runNode(node, input, { run, registry, outputs, triggerPayload });
-        if (node.kind === 'condition' && typeof output?.result !== 'boolean') {
-          throw new Error(`Condition ${node.id} must publish a boolean result`);
-        }
         result = { status: 'succeeded', output };
       } catch (err) {
         result = { status: 'failed', error: describeError(err) };
@@ -56,9 +53,7 @@ export async function executeRun(
         break;
       }
       outputs[node.id] = result.output;
-      if (node.kind === 'condition') {
-        chosenBranch = result.output.result ? 'true' : 'false';
-      }
+      if (node.kind === 'condition') chosenBranch = result.output.result ? 'true' : 'false';
     }
   } catch (err) {
     await store.finishRun(run.id, 'failed', clock());
@@ -74,7 +69,11 @@ async function runNode(node, input, { run, registry, outputs, triggerPayload }) 
   if (node.kind === 'trigger') return triggerPayload;
   const block = registry.getBlock(node.type);
   const params = block.validate(input);
-  return block.execute({ params, outputs, run: { id: run.id } });
+  const output = await block.execute({ params, outputs, run: { id: run.id } });
+  if (node.kind === 'condition' && typeof output?.result !== 'boolean') {
+    throw new Error(`Condition ${node.type} must publish a boolean "result"`);
+  }
+  return output;
 }
 
 function describeError(err) {
