@@ -25,7 +25,7 @@ test('unknown block', () => {
 });
 
 test('validation errors preserve zod issues in the HTTP error', () => {
-  const block = echoService.blocks[0];
+  const block = echoService.blocks.find(({ id }) => id === 'echo.say');
   assert.throws(
     () => block.validate({ text: 1 }),
     (error) => {

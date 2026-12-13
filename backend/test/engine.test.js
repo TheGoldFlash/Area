@@ -5,9 +5,34 @@ import { BlockRegistry } from '../src/blocks/registry.js';
 import { defineBlock } from '../src/blocks/block.js';
 import { defineService } from '../src/blocks/service.js';
 import { executeRun } from '../src/engine/execute-run.js';
+import { coreService } from '../src/blocks/core/index.js';
 
 const calls = [];
 const reg = new BlockRegistry();
+const cond = (left, operator = 'equals', right = 'main') => ({
+  id: 'c1',
+  kind: 'condition',
+  type: 'core.if',
+  params: { left, operator, right },
+});
+const inBranch = (node, branch) => ({ ...node, branch });
+
+reg.registerService(coreService);
+reg.registerService(
+  defineService({
+    name: 'bad',
+    blocks: [
+      defineBlock({
+        id: 'bad.if',
+        kind: 'condition',
+        async execute() {
+          return { result: 'yes' };
+        },
+      }),
+    ],
+  }),
+);
+
 reg.registerService(
   defineService({
     name: 't',
@@ -152,17 +177,79 @@ test('an unknown block fails the node', async () => {
   assert.match(result.error, /Unknown block/);
 });
 
-test('conditions are not supported yet and fail the run clearly', async () => {
-  const condition = { id: 'c1', kind: 'condition', type: 't.if', params: {} };
-  const branch = { ...upper('a', 'x'), branch: 'true' };
-  const result = await run(workflow(trigger, condition, branch));
-  assert.equal(result.status, 'failed');
-  assert.match(result.error, /#18/);
-  assert.equal(calls.length, 0);
-});
-
 test('if the store fails, the run is not left running and the error is rethrown', async () => {
   const store = fakeStore({ failOnSave: true });
   await assert.rejects(run(workflow(trigger, upper('a', 'x')), store), /db down/);
   assert.equal(store.runs[0].status, 'failed');
+});
+
+test('condition true: only the "true" branch executes, the other is skipped', async () => {
+  const store = fakeStore();
+  const wf = workflow(
+    trigger,
+    cond('main'),
+    inBranch(upper('a', 'yes'), 'true'),
+    inBranch(upper('b', 'no'), 'false'),
+  );
+  const result = await run(wf, store);
+
+  assert.equal(result.status, 'succeeded');
+  assert.deepEqual(
+    calls.map((c) => c.text),
+    ['yes'],
+  );
+  assert.deepEqual(
+    store.results.map((r) => [r.nodeId, r.status]),
+    [
+      ['n1', 'succeeded'],
+      ['c1', 'succeeded'],
+      ['a', 'succeeded'],
+      ['b', 'skipped'],
+    ],
+  );
+  assert.deepEqual(store.results[1].output, { result: true });
+});
+
+test('condition false: only the "false" branch executes', async () => {
+  const store = fakeStore();
+  const wf = workflow(
+    trigger,
+    cond('dev'),
+    inBranch(upper('a', 'yes'), 'true'),
+    inBranch(upper('b', 'no'), 'false'),
+  );
+  await run(wf, store);
+
+  assert.deepEqual(
+    calls.map((c) => c.text),
+    ['no'],
+  );
+  assert.deepEqual(
+    store.results.map((r) => r.status),
+    ['succeeded', 'succeeded', 'skipped', 'succeeded'],
+  );
+});
+
+test('an empty branch is fine: the run succeeds and nothing runs', async () => {
+  const store = fakeStore();
+  const result = await run(
+    workflow(trigger, cond('dev'), inBranch(upper('a', 'yes'), 'true')),
+    store,
+  );
+  assert.equal(result.status, 'succeeded');
+  assert.equal(calls.length, 0);
+});
+
+test('invalid condition params fail the run at the condition', async () => {
+  const result = await run(workflow(trigger, cond('x', 'nope'), inBranch(upper('a', 'y'), 'true')));
+  assert.equal(result.status, 'failed');
+  assert.match(result.error, /invalid params/);
+  assert.equal(calls.length, 0);
+});
+
+test('a condition that does not publish a boolean fails the run', async () => {
+  const bad = { id: 'c1', kind: 'condition', type: 'bad.if', params: {} };
+  const result = await run(workflow(trigger, bad, inBranch(upper('a', 'y'), 'true')));
+  assert.equal(result.status, 'failed');
+  assert.match(result.error, /boolean/);
 });
