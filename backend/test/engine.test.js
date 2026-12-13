@@ -226,3 +226,33 @@ test('if the store fails, the run is not left running and the error is rethrown'
   await assert.rejects(run(workflow(trigger, upper('a', 'x')), store), /db down/);
   assert.equal(store.runs[0].status, 'failed');
 });
+
+test('substitutes values from the trigger and from earlier nodes', async () => {
+  const store = fakeStore();
+  await run(
+    workflow(trigger, upper('a', 'Re: {{ n1.subject }}'), upper('b', '{{ a.text }}!')),
+    store,
+  );
+  assert.deepEqual(
+    calls.map((c) => c.text),
+    ['Re: hi', 'RE: HI!'],
+  );
+  assert.deepEqual(store.results[1].input, { text: 'Re: hi' });
+});
+
+test('a missing value fails the node, stores the error and stops the run', async () => {
+  const store = fakeStore();
+  const result = await run(workflow(trigger, upper('a', '{{ n1.nope }}'), upper('b', 'z')), store);
+
+  assert.equal(result.status, 'failed');
+  assert.match(result.error, /n1\.nope/);
+  assert.equal(calls.length, 0);
+  assert.equal(store.results[1].status, 'failed');
+  assert.equal(store.results.length, 2);
+});
+
+test('a node id like __proto__ does not pollute anything', async () => {
+  const result = await run(workflow(trigger, upper('__proto__', 'x')));
+  assert.equal(result.status, 'succeeded');
+  assert.equal({}.text, undefined);
+});
