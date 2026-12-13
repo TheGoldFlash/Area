@@ -1,4 +1,4 @@
-import { RegistryError, WebhookError } from '../errors.js';
+import { RegistryError } from '../errors.js';
 import { TriggerBase } from './trigger-base.js';
 
 export class WebhookTrigger extends TriggerBase {
@@ -18,26 +18,18 @@ export class WebhookTrigger extends TriggerBase {
     );
   }
 
-  async handle({ workflow, req, store, invoke }) {
+  async handle({ workflow, req }) {
     const ctx = { params: this.paramsOf(workflow), workflow };
     if (!(await this.verify(req, ctx))) {
-      throw new WebhookError('UNVERIFIED', 401, 'Webhook verification failed');
+      throw new RegistryError('UNVERIFIED', 'Webhook verification failed');
     }
 
     let item;
     try {
       item = await this.parse(req, ctx);
     } catch (err) {
-      throw new WebhookError('BAD_REQUEST', 400, `Cannot parse webhook: ${err.message}`);
+      throw new RegistryError('INVALID_PAYLOAD', `Cannot parse webhook: ${err.message}`);
     }
-    try {
-      const outcome = await this.emit(workflow, item, { store, invoke });
-      return { status: outcome === 'fired' ? 'accepted' : 'duplicate' };
-    } catch (err) {
-      if (err?.code === 'INVALID_PAYLOAD') {
-        throw new WebhookError('BAD_REQUEST', 400, err.message);
-      }
-      throw err;
-    }
+    return this.eventOf(item);
   }
 }

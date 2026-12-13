@@ -7,7 +7,6 @@ export class TriggerBase {
   static description = '';
   static params = z.object({});
   static publishes = z.object({});
-  /** @type {'polling'|'webhook'} */
   static mode;
 
   constructor() {
@@ -24,7 +23,7 @@ export class TriggerBase {
     return this.constructor.params.parse(node?.params ?? {});
   }
 
-  payloadOf(item) {
+  eventOf(item) {
     const { id, publishes } = this.constructor;
     if (item?.id === undefined || item.id === null || String(item.id) === '') {
       throw new RegistryError('INVALID_PAYLOAD', `${id}: item without a stable id`);
@@ -33,24 +32,15 @@ export class TriggerBase {
     if (!result.success) {
       throw new RegistryError(
         'INVALID_PAYLOAD',
-        `${id}: item ${item.id} breaks publishes`,
+        `${id}: item ${item.id} does not match its published keys`,
         result.error.issues,
       );
     }
-    return result.data;
+    return { key: String(item.id), data: result.data };
   }
 
-  async emit(workflow, item, { store, invoke }) {
-    const payload = this.payloadOf(item);
-    const key = String(item.id);
-    if (!(await store.claim(workflow.id, key))) return 'duplicate';
-    try {
-      await invoke(workflow, payload);
-    } catch (err) {
-      await store.release(workflow.id, key);
-      throw err;
-    }
-    return 'fired';
+  async collect() {
+    return [];
   }
 
   toBlock() {
@@ -62,7 +52,7 @@ export class TriggerBase {
       params,
       publishes,
       trigger: { mode, instance: this },
-      execute: async ({ payload }) => publishes.parse(payload),
+      execute: (ctx) => this.collect(ctx),
     });
   }
 }

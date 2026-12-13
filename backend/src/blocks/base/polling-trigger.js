@@ -1,9 +1,15 @@
 import { RegistryError } from '../errors.js';
+import { lazyHookState } from './hook-state.js';
 import { TriggerBase } from './trigger-base.js';
 
 export class PollingTrigger extends TriggerBase {
   static mode = 'polling';
-  static emitInitial = false;
+
+  constructor({ state = lazyHookState(), logger = console } = {}) {
+    super();
+    this.state = state;
+    this.logger = logger;
+  }
 
   async fetch() {
     throw new RegistryError(
@@ -12,31 +18,29 @@ export class PollingTrigger extends TriggerBase {
     );
   }
 
-  async poll({ workflow, store, invoke }) {
-    const stored = await store.getCursor(workflow.id);
-    const firstPoll = stored === null;
-    const items = await this.fetch(stored || null, { params: this.paramsOf(workflow), workflow });
-    const result = { fired: 0, duplicates: 0, baseline: 0, errors: [] };
+  async collect({ params, workflow }) {
+    const since = await this.state.getCursor(workflow.id);
+    const items = await this.fetch(since, { params, workflow });
 
+    const events = [];
     for (const item of items) {
       try {
-        if (firstPoll && !this.constructor.emitInitial) {
-          this.payloadOf(item);
-          await store.claim(workflow.id, String(item.id));
-          result.baseline += 1;
-        } else {
-          const outcome = await this.emit(workflow, item, { store, invoke });
-          result[outcome === 'fired' ? 'fired' : 'duplicates'] += 1;
-        }
+        events.push(this.eventOf(item));
       } catch (err) {
         if (err?.code !== 'INVALID_PAYLOAD') {
           throw err;
         }
-        result.errors.push({ id: item?.id, error: err });
+        this.logger.warn(`[trigger] workflow ${workflow.id}: ${err.message}, skipped`);
       }
     }
-    const last = items.at(-1);
-    await store.setCursor(workflow.id, last ? String(last.cursor ?? last.id) : (stored ?? ''));
-    return result;
+
+    const seen = await this.state.seenKeys(
+      workflow.id,
+      events.map((event) => event.key),
+    );
+
+    const last = items.findLast((item) => (item?.cursor ?? item?.id) != null);
+    if (last) await this.state.setCursor(workflow.id, String(last.cursor ?? last.id));
+    return events.filter((event) => !seen.has(event.key));
   }
 }
