@@ -36,6 +36,15 @@ export async function pollEnabledWorkflows() {
   }
 }
 
+async function claimEvent(workflowId, key) {
+  const inserted = await db('hook_events')
+    .insert({ workflow_id: workflowId, event_key: String(key) })
+    .onConflict(['workflow_id', 'event_key'])
+    .ignore()
+    .returning('id');
+  return inserted.length > 0;
+}
+
 async function pollWorkflow(workflow) {
   const trigger = workflow.definition.nodes[0];
   const block = registry.getBlock(trigger.type);
@@ -43,7 +52,11 @@ async function pollWorkflow(workflow) {
   const events = await block.execute({ params, workflow: { id: workflow.id } });
 
   for (const event of events ?? []) {
-    // #21 will skip events already seen (hook_events) here
+    if (event.key == null) {
+      console.warn(`[scheduler] workflow ${workflow.id}: event without key, skipped`);
+      continue;
+    }
+    if (!(await claimEvent(workflow.id, event.key))) continue;
     await runWorkflow(workflow, event.data);
   }
 }
