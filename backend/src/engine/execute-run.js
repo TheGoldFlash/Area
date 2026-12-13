@@ -1,16 +1,18 @@
+import { substitute } from './substitute.js';
+
 export async function executeRun(
   workflow,
   triggerPayload,
   { store, registry, clock = () => new Date() },
 ) {
   const run = await store.createRun(workflow.id);
-  const outputs = {};
-  let chosenBranch = null;
+  const outputs = Object.create(null);
   let failure = null;
+  let chosenBranch = null;
 
   try {
     for (const node of workflow.definition.nodes) {
-      const input = node.params ?? {};
+      const params = node.params ?? {};
 
       if (node.branch !== undefined && node.branch !== chosenBranch) {
         const now = clock();
@@ -18,7 +20,7 @@ export async function executeRun(
           runId: run.id,
           nodeId: node.id,
           status: 'skipped',
-          input,
+          input: params,
           startedAt: now,
           finishedAt: now,
         });
@@ -26,9 +28,11 @@ export async function executeRun(
       }
 
       const startedAt = clock();
+      let input = params;
       let result;
 
       try {
+        if (node.kind !== 'trigger') input = substitute(params, outputs);
         const output = await runNode(node, input, { run, registry, outputs, triggerPayload });
         result = { status: 'succeeded', output };
       } catch (err) {

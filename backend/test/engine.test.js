@@ -136,6 +136,26 @@ test('blocks receive the outputs of the previous nodes', async () => {
   assert.deepEqual(calls[1].outputs.a, { text: 'X' });
 });
 
+test('substitutes params from earlier node outputs', async () => {
+  const store = fakeStore();
+  await run(workflow(trigger, upper('a', 'x'), upper('b', '{{ a.text }}')), store);
+
+  assert.deepEqual(
+    calls.map((call) => call.text),
+    ['x', 'X'],
+  );
+  assert.deepEqual(store.results[2].input, { text: 'X' });
+});
+
+test('outputs safely store a node with id __proto__', async () => {
+  const payload = { subject: 'hello' };
+  await run(workflow({ ...trigger, id: '__proto__' }, upper('a', 'x')), fakeStore(), payload);
+
+  assert.equal(Object.getPrototypeOf(calls[0].outputs), null);
+  assert.equal(Object.hasOwn(calls[0].outputs, '__proto__'), true);
+  assert.deepEqual(calls[0].outputs.__proto__, payload);
+});
+
 test('a failing node stops the run as failed and stores its error', async () => {
   const store = fakeStore();
   const result = await run(workflow(trigger, upper('a', 'x'), boom, upper('c', 'z')), store);
@@ -181,6 +201,36 @@ test('if the store fails, the run is not left running and the error is rethrown'
   const store = fakeStore({ failOnSave: true });
   await assert.rejects(run(workflow(trigger, upper('a', 'x')), store), /db down/);
   assert.equal(store.runs[0].status, 'failed');
+});
+
+test('substitutes values from the trigger and from earlier nodes', async () => {
+  const store = fakeStore();
+  await run(
+    workflow(trigger, upper('a', 'Re: {{ n1.subject }}'), upper('b', '{{ a.text }}!')),
+    store,
+  );
+  assert.deepEqual(
+    calls.map((c) => c.text),
+    ['Re: hi', 'RE: HI!'],
+  );
+  assert.deepEqual(store.results[1].input, { text: 'Re: hi' });
+});
+
+test('a missing value fails the node, stores the error and stops the run', async () => {
+  const store = fakeStore();
+  const result = await run(workflow(trigger, upper('a', '{{ n1.nope }}'), upper('b', 'z')), store);
+
+  assert.equal(result.status, 'failed');
+  assert.match(result.error, /n1\.nope/);
+  assert.equal(calls.length, 0);
+  assert.equal(store.results[1].status, 'failed');
+  assert.equal(store.results.length, 2);
+});
+
+test('a node id like __proto__ does not pollute anything', async () => {
+  const result = await run(workflow(trigger, upper('__proto__', 'x')));
+  assert.equal(result.status, 'succeeded');
+  assert.equal({}.text, undefined);
 });
 
 test('condition true: only the "true" branch executes, the other is skipped', async () => {
@@ -252,4 +302,19 @@ test('a condition that does not publish a boolean fails the run', async () => {
   const result = await run(workflow(trigger, bad, inBranch(upper('a', 'y'), 'true')));
   assert.equal(result.status, 'failed');
   assert.match(result.error, /boolean/);
+});
+
+test('a condition can read a value of the trigger', async () => {
+  const store = fakeStore();
+  const wf = workflow(
+    trigger,
+    cond('{{ n1.branch }}'),
+    inBranch(upper('a', 'main'), 'true'),
+    inBranch(upper('b', 'other'), 'false'),
+  );
+  await run(wf, store, { branch: 'main' });
+  assert.deepEqual(
+    calls.map((c) => c.text),
+    ['main'],
+  );
 });
