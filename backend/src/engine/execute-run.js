@@ -1,20 +1,42 @@
+import { substitute } from './substitute.js';
+
 export async function executeRun(
   workflow,
   triggerPayload,
   { store, registry, clock = () => new Date() },
 ) {
   const run = await store.createRun(workflow.id);
-  const outputs = {};
+  const outputs = Object.create(null);
   let failure = null;
+  let chosenBranch;
 
   try {
     for (const node of workflow.definition.nodes) {
-      const input = node.params ?? {};
+      const params = node.params ?? {};
+
+      if (node.branch !== undefined && node.branch !== chosenBranch) {
+        const now = clock();
+        await store.saveNodeResult({
+          runId: run.id,
+          nodeId: node.id,
+          status: 'skipped',
+          input: params,
+          startedAt: now,
+          finishedAt: now,
+        });
+        continue;
+      }
+
       const startedAt = clock();
+      let input = params;
       let result;
 
       try {
+        if (node.kind !== 'trigger') input = substitute(params, outputs);
         const output = await runNode(node, input, { run, registry, outputs, triggerPayload });
+        if (node.kind === 'condition' && typeof output?.result !== 'boolean') {
+          throw new Error(`Condition ${node.id} must publish a boolean result`);
+        }
         result = { status: 'succeeded', output };
       } catch (err) {
         result = { status: 'failed', error: describeError(err) };
@@ -34,6 +56,9 @@ export async function executeRun(
         break;
       }
       outputs[node.id] = result.output;
+      if (node.kind === 'condition') {
+        chosenBranch = result.output.result ? 'true' : 'false';
+      }
     }
   } catch (err) {
     await store.finishRun(run.id, 'failed', clock());
@@ -47,9 +72,6 @@ export async function executeRun(
 
 async function runNode(node, input, { run, registry, outputs, triggerPayload }) {
   if (node.kind === 'trigger') return triggerPayload;
-  if (node.kind === 'condition') {
-    throw new Error('Conditions are not supported yet (see #18)');
-  }
   const block = registry.getBlock(node.type);
   const params = block.validate(input);
   return block.execute({ params, outputs, run: { id: run.id } });
