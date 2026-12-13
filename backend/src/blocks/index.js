@@ -6,7 +6,3 @@ export function registerAllServices(target = registry) {
   target.registerService(coreService);
   target.registerService(echoService);
 }
-
-export function registerAllServices(target = registry) {
-  target.registerService(echoService);
-}
