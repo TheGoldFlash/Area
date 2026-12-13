@@ -16,11 +16,11 @@ const manual = defineBlock({
 const tick = defineBlock({
   id: 'echo.tick',
   kind: 'trigger',
-  params: z.object({}),
+  params: z.object({ fixedKey: z.string().optional() }),
   publishes: z.object({ tickAt: z.string() }),
-  async execute() {
+  async execute({ params }) {
     const tickAt = new Date().toISOString();
-    return [{ key: tickAt, data: { tickAt } }];
+    return [{ key: params.fixedKey ?? tickAt, data: { tickAt } }];
   },
 });
 
