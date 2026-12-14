@@ -12,6 +12,7 @@ import { authRouter } from './routes/auth.js';
 import { requireAuth } from './auth/requireAuth.js';
 import { HttpError } from './errors.js';
 import { workflowsRouter } from './routes/workflows.js';
+import { healthHandler } from './health.js';
 import { createHooksRouter } from './routes/hooks.js';
 import { createHookState } from './blocks/base/hook-state.js';
 import { registry } from './blocks/registry.js';
@@ -40,9 +41,7 @@ app.use(
   }),
 );
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', uptime: process.uptime() });
-});
+app.get('/health', healthHandler);
 
 app.use('/auth', authRouter);
 
