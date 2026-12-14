@@ -20,6 +20,15 @@ export function createHookState(db) {
         .select('event_key');
       return new Set(rows.map((row) => row.event_key));
     },
+
+    async claimEvent(workflowId, key) {
+      const inserted = await db('hook_events')
+        .insert({ workflow_id: workflowId, event_key: String(key) })
+        .onConflict(['workflow_id', 'event_key'])
+        .ignore()
+        .returning('id');
+      return inserted.length > 0;
+    },
   };
 }
 
