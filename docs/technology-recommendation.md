@@ -22,3 +22,11 @@ PostgreSQL gives us constraints for related data and transactions for updates th
 - **OpenAPI** will describe the HTTP contract used by both clients.
 - **Docker Compose** will make the application environment reproducible.
 - The HTTP framework, database access layer, and Android stack still need to be recorded once selected.
+
+### Workflow builder interaction
+
+The editor uses a React Flow canvas and a side panel. A list is compact for a
+linear workflow, but a canvas can show where reactions attach once a condition
+splits the workflow into two branches. A wizard would make those connections
+harder to see while editing existing workflows. The side panel keeps parameter
+fields next to the selected node and generates them from the API catalogue.
