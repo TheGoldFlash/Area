@@ -3,11 +3,20 @@ import { db } from '../db.js';
 import { requireAuth } from '../auth/requireAuth.js';
 import { HttpError } from '../errors.js';
 import { validateWorkflow } from '../workflows/validateWorkflow.js';
+import { generateWebhookToken } from '../workflows/webhook-token.js';
 
 export const workflowsRouter = Router();
 workflowsRouter.use(requireAuth);
 
-const COLUMNS = ['id', 'name', 'enabled', 'definition', 'created_at', 'updated_at'];
+const COLUMNS = [
+  'id',
+  'name',
+  'enabled',
+  'definition',
+  'webhook_token',
+  'created_at',
+  'updated_at',
+];
 
 function checkDefinition(definition) {
   const errors = validateWorkflow(definition);
@@ -42,7 +51,13 @@ workflowsRouter.post('/', async (req, res) => {
   const { name, definition, enabled = false } = req.body;
   checkDefinition(definition);
   const [workflow] = await db('workflows')
-    .insert({ owner_id: req.user.id, name, enabled, definition: JSON.stringify(definition) })
+    .insert({
+      owner_id: req.user.id,
+      name,
+      enabled,
+      definition: JSON.stringify(definition),
+      webhook_token: generateWebhookToken(),
+    })
     .returning(COLUMNS);
   res.status(201).json(workflow);
 });

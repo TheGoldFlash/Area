@@ -13,12 +13,21 @@ import { requireAuth } from './auth/requireAuth.js';
 import { HttpError } from './errors.js';
 import { workflowsRouter } from './routes/workflows.js';
 import { healthHandler } from './health.js';
+import { createHooksRouter } from './routes/hooks.js';
+import { createHookState } from './blocks/base/hook-state.js';
+import { registry } from './blocks/registry.js';
+import { runWorkflow } from './engine/index.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
 
 const specPath = fileURLToPath(new URL('../openapi.yaml', import.meta.url));
 const spec = parse(readFileSync(specPath, 'utf8'));
+
+app.use(
+  '/hooks',
+  createHooksRouter({ db, registry, state: createHookState(db), run: runWorkflow }),
+);
 
 app.use(express.json());
 
