@@ -226,6 +226,21 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
               </ReactFlow>
             </div>
             <aside className="builder-panel" aria-label="Step settings">
+              {steps.length > 0 && (
+                <label className="parameter">
+                  Select step
+                  <select
+                    value={selectedId ?? ''}
+                    onChange={(event) => setSelectedId(event.target.value)}
+                  >
+                    {steps.map((step, index) => (
+                      <option key={step.id} value={step.id}>
+                        {index + 1}. {step.type}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {selected ? (
                 <>
                   <h2>{selected.type}</h2>
