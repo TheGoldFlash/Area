@@ -120,12 +120,3 @@ export default function WorkflowList() {
     </section>
   );
 }
-
-export function WorkflowBuilderPlaceholder() {
-  return (
-    <section>
-      <h1>Workflow editor</h1>
-      <Link to="/workflows">Back to workflows</Link>
-    </section>
-  );
-}

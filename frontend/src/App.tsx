@@ -1,10 +1,12 @@
-import { useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router';
 import { api } from './api';
 import AuthPage from './auth/AuthPage';
-import WorkflowList, { WorkflowBuilderPlaceholder } from './workflows/WorkflowList';
+import WorkflowList from './workflows/WorkflowList';
 import { getToken, setToken, subscribeToToken } from './auth/session';
+
+const WorkflowBuilder = lazy(() => import('./workflows/WorkflowBuilder'));
 
 function PublicLayout() {
   const token = useSyncExternalStore(subscribeToToken, getToken);
@@ -67,7 +69,9 @@ function Shell() {
         </nav>
       </header>
       <main>
-        <Outlet />
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </>
   );
@@ -90,8 +94,8 @@ export default function App() {
             </Route>
             <Route element={<PrivateLayout />}>
               <Route path="workflows" element={<WorkflowList />} />
-              <Route path="workflows/new" element={<WorkflowBuilderPlaceholder />} />
-              <Route path="workflows/:id" element={<WorkflowBuilderPlaceholder />} />
+              <Route path="workflows/new" element={<WorkflowBuilder />} />
+              <Route path="workflows/:id" element={<WorkflowBuilder />} />
             </Route>
             <Route path="*" element={<h1>Page not found</h1>} />
           </Route>
