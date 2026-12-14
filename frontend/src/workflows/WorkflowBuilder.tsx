@@ -1,13 +1,50 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Background, Controls, ReactFlow } from '@xyflow/react';
+import { Background, Controls, ReactFlow, useReactFlow } from '@xyflow/react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../api';
 import ParameterField from './ParameterField';
+import WorkflowStepNode from './WorkflowStepNode';
+import type { WorkflowStep } from './WorkflowStepNode';
+import {
+  blockDescription,
+  blockLabel,
+  parameterHelp,
+  parameterLabel,
+  stepPreview,
+} from './blockLabels';
 import { createStep } from './builderModel';
 import type { Catalogue, Workflow } from './builderModel';
 import '@xyflow/react/dist/style.css';
 import './builder.css';
+
+const nodeTypes = { step: WorkflowStepNode };
+
+function FitSteps({ count, canvas }: { count: number; canvas: HTMLDivElement | null }) {
+  const { setViewport, viewportInitialized } = useReactFlow();
+  useEffect(() => {
+    if (!canvas || !viewportInitialized || count === 0) return;
+    const element = canvas;
+
+    function fit() {
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      const graphHeight = (count - 1) * 110 + 72;
+      const zoom = Math.max(0.25, Math.min(1.05, (width - 56) / 235, (height - 48) / graphHeight));
+      void setViewport({
+        x: Math.max(18, (width - 235 * zoom) / 2),
+        y: Math.max(16, (height - graphHeight * zoom) / 2),
+        zoom,
+      });
+    }
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [canvas, count, setViewport, viewportInitialized]);
+  return null;
+}
 
 export default function WorkflowBuilder() {
   const { id } = useParams();
@@ -37,6 +74,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   const [steps, setSteps] = useState(workflow?.definition.nodes ?? []);
   const [selectedId, setSelectedId] = useState<string | undefined>(steps[0]?.id);
   const [reactionType, setReactionType] = useState('');
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [drafts, setDrafts] = useState<Record<string, { text: string; valid: boolean }>>({});
 
   const triggers = catalogue.services.flatMap((service) => service.actions);
@@ -62,12 +100,27 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   });
   const errors = save.error instanceof ApiError ? save.error.details : [];
   const selectedIndex = steps.findIndex((step) => step.id === selectedId);
+  const reactionBlock = reactions.find((block) => block.id === reactionType);
+  const requiredKeys = selectedBlock?.params.required ?? [];
+  const fields = Object.entries(selectedBlock?.params.properties ?? {});
   const missingParams = steps.some((step) => {
     const block = [...triggers, ...reactions, ...conditions].find(
       (entry) => entry.id === step.type,
     );
     return block?.params.required?.some((key) => step.params?.[key] === undefined);
   });
+
+  const saveHint = !name.trim()
+    ? 'Give your workflow a name.'
+    : !trigger
+      ? 'Choose what starts the workflow.'
+      : !steps.some((step) => step.kind === 'reaction')
+        ? 'Add at least one action.'
+        : Object.values(drafts).some((draft) => !draft.valid)
+          ? 'Correct the invalid settings before saving.'
+          : missingParams
+            ? 'Fill in the required step settings.'
+            : '';
 
   function selectTrigger(type: string) {
     const block = triggers.find((entry) => entry.id === type);
@@ -121,15 +174,21 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     if (selected?.kind !== 'reaction') return;
     setSteps(steps.filter((step) => step.id !== selected.id));
     clearDrafts(selected.id);
-    setSelectedId(trigger?.id);
+    setSelectedId(steps[selectedIndex + 1]?.id ?? steps[selectedIndex - 1]?.id);
     save.reset();
   }
 
-  const nodes = steps.map((step, index) => ({
+  const nodes: WorkflowStep[] = steps.map((step, index) => ({
     id: step.id,
-    type: index === 0 ? 'input' : 'default',
-    position: { x: 30, y: 30 + index * 90 },
-    data: { label: `${step.kind === 'trigger' ? 'Trigger' : 'Reaction'} · ${step.type}` },
+    type: 'step',
+    position: { x: 0, y: index * 110 },
+    data: {
+      label: blockLabel(step.type),
+      preview: stepPreview(step),
+      order: index + 1,
+      kind: step.kind,
+      last: index === steps.length - 1,
+    },
     selected: step.id === selectedId,
     className: errors.some((error) => error.nodeId === step.id) ? 'flow-node-error' : undefined,
   }));
@@ -139,43 +198,70 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     target: step.id,
   }));
 
+  function renderField([key, schema]: (typeof fields)[number]) {
+    if (!selected) return null;
+    return (
+      <ParameterField
+        key={`${selected.id}:${selected.type}:${key}`}
+        name={key}
+        schema={schema}
+        displayName={parameterLabel(selected.type, key)}
+        help={parameterHelp(selected.type, key)}
+        value={selected.params?.[key]}
+        required={requiredKeys.includes(key)}
+        onChange={(value) => updateParam(selected.id, key, value)}
+        draft={drafts[`${selected.id}:${key}`]}
+        onDraftChange={(text, valid) =>
+          setDrafts((current) => ({ ...current, [`${selected.id}:${key}`]: { text, valid } }))
+        }
+      />
+    );
+  }
+
   return (
-    <section>
-      <Link to="/workflows">Back to workflows</Link>
+    <section className="workflow-builder">
+      <Link className="builder-back" to="/workflows">
+        ← All workflows
+      </Link>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!save.isPending) save.mutate();
+          if (!save.isPending && !saveHint) save.mutate();
         }}
       >
-        <div className="page-heading">
+        <div className="builder-heading">
           <h1>{workflow ? 'Edit workflow' : 'New workflow'}</h1>
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={
-              save.isPending ||
-              !name.trim() ||
-              Object.values(drafts).some((draft) => !draft.valid) ||
-              missingParams
-            }
-          >
-            {save.isPending ? 'Saving…' : 'Save workflow'}
-          </button>
+          <div className="builder-save">
+            <button
+              type="submit"
+              className="primary-button"
+              aria-describedby={saveHint ? 'save-hint' : undefined}
+              disabled={save.isPending || Boolean(saveHint)}
+            >
+              {save.isPending ? 'Saving…' : 'Save workflow'}
+            </button>
+            {saveHint && (
+              <small id="save-hint" role="status">
+                {saveHint}
+              </small>
+            )}
+          </div>
         </div>
+
         <fieldset className="builder-fields" disabled={save.isPending}>
-          <div className="builder-toolbar">
+          <div className="builder-setup">
             <label>
-              Workflow name
+              <span>Workflow name</span>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={100}
+                placeholder="e.g. Notify my team"
                 required
               />
             </label>
             <label>
-              Trigger
+              <span>Start when</span>
               <select
                 value={trigger?.type ?? ''}
                 onChange={(event) => selectTrigger(event.target.value)}
@@ -185,127 +271,166 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                 </option>
                 {triggers.map((block) => (
                   <option key={block.id} value={block.id}>
-                    {block.id}
+                    {blockLabel(block.id)}
                   </option>
                 ))}
               </select>
             </label>
-            <label>
-              Reaction
-              <select
-                value={reactionType}
-                onChange={(event) => setReactionType(event.target.value)}
-              >
-                <option value="">Choose a reaction</option>
-                {reactions.map((block) => (
-                  <option key={block.id} value={block.id}>
-                    {block.id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" disabled={!trigger || !reactionType} onClick={addReaction}>
-              Add reaction
-            </button>
           </div>
-          {missingParams && <p role="status">Fill in the required step settings before saving.</p>}
-          <div className="builder-workspace">
-            <div className="builder-canvas">
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                fitView
-                fitViewOptions={{ maxZoom: 1.2 }}
-                nodesDraggable={false}
-                nodesConnectable={false}
-                deleteKeyCode={null}
-                onNodeClick={(_, node) => setSelectedId(node.id)}
-              >
-                <Background />
-                <Controls showInteractive={false} />
-              </ReactFlow>
+
+          {save.isError && (
+            <div className="builder-error" role="alert">
+              <strong>Could not save workflow</strong>
+              <p>{save.error.message}</p>
+              {Boolean(errors.length) && (
+                <ul>
+                  {errors.map((error, index) => {
+                    const step = steps.find((entry) => entry.id === error.nodeId);
+                    return (
+                      <li key={index}>
+                        {step && (
+                          <button
+                            type="button"
+                            className="builder-error-link"
+                            onClick={() => setSelectedId(step.id)}
+                          >
+                            {blockLabel(step.type)}
+                          </button>
+                        )}{' '}
+                        {error.message}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
+          )}
+
+          <div className="builder-workspace">
+            <div className="builder-flow">
+              <div className="builder-flow-header">
+                <h2>Workflow steps</h2>
+                {trigger && <small>Steps run from top to bottom.</small>}
+              </div>
+              {trigger ? (
+                <div className="builder-canvas" ref={setCanvas}>
+                  <ReactFlow
+                    nodes={nodes}
+                    edges={edges}
+                    nodeTypes={nodeTypes}
+                    minZoom={0.25}
+                    nodesDraggable={false}
+                    nodesConnectable={false}
+                    deleteKeyCode={null}
+                    onNodeClick={(_, node) => setSelectedId(node.id)}
+                    onSelectionChange={({ nodes: selectedNodes }) => {
+                      if (selectedNodes[0]) setSelectedId(selectedNodes[0].id);
+                    }}
+                  >
+                    <FitSteps count={steps.length} canvas={canvas} />
+                    <Background gap={20} color="#c6d5e9" />
+                    <Controls showInteractive={false} />
+                  </ReactFlow>
+                </div>
+              ) : (
+                <div className="builder-empty">
+                  <strong>Choose what starts your workflow</strong>
+                  <p>Select a trigger under Start when. Then add the actions that should follow.</p>
+                </div>
+              )}
+              {trigger && (
+                <div className="builder-add">
+                  <div className="builder-add-controls">
+                    <label>
+                      <span>Then do this</span>
+                      <select
+                        value={reactionType}
+                        onChange={(event) => setReactionType(event.target.value)}
+                      >
+                        <option value="">Choose an action</option>
+                        {reactions.map((block) => (
+                          <option key={block.id} value={block.id}>
+                            {blockLabel(block.id)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      className="builder-button builder-add-button"
+                      type="button"
+                      disabled={!reactionType}
+                      onClick={addReaction}
+                    >
+                      Add action
+                    </button>
+                  </div>
+                  {reactionBlock && (
+                    <small>{blockDescription(reactionBlock.id, reactionBlock.description)}</small>
+                  )}
+                </div>
+              )}
+            </div>
+
             <aside className="builder-panel" aria-label="Step settings">
+              <h2>Step settings</h2>
               {steps.length > 0 && (
                 <label className="parameter">
-                  Select step
+                  <span>Select step</span>
                   <select
                     value={selectedId ?? ''}
                     onChange={(event) => setSelectedId(event.target.value)}
                   >
                     {steps.map((step, index) => (
                       <option key={step.id} value={step.id}>
-                        {index + 1}. {step.type}
+                        {index + 1}. {blockLabel(step.type)}
                       </option>
                     ))}
                   </select>
                 </label>
               )}
               {selected ? (
-                <>
-                  <h2>{selected.type}</h2>
-                  {selectedBlock?.description && <p>{selectedBlock.description}</p>}
-                  {Object.entries(selectedBlock?.params.properties ?? {}).map(([key, schema]) => (
-                    <ParameterField
-                      key={`${selected.id}:${selected.type}:${key}`}
-                      name={key}
-                      schema={schema}
-                      value={selected.params?.[key]}
-                      required={selectedBlock?.params.required?.includes(key) ?? false}
-                      onChange={(value) => updateParam(selected.id, key, value)}
-                      draft={drafts[`${selected.id}:${key}`]}
-                      onDraftChange={(text, valid) =>
-                        setDrafts((current) => ({
-                          ...current,
-                          [`${selected.id}:${key}`]: { text, valid },
-                        }))
-                      }
-                    />
-                  ))}
+                <div className="builder-step-settings">
+                  <h3>{blockLabel(selected.type)}</h3>
+                  <p>{blockDescription(selected.type, selectedBlock?.description)}</p>
                   {selected.kind === 'reaction' && (
-                    <div className="builder-toolbar">
+                    <div className="builder-toolbar" role="group" aria-label="Action order">
                       <button
+                        className="builder-button"
                         type="button"
                         disabled={steps[selectedIndex - 1]?.kind !== 'reaction'}
                         onClick={() => moveReaction(-1)}
                       >
-                        Move up
+                        ↑ Move up
                       </button>
                       <button
+                        className="builder-button"
                         type="button"
                         disabled={steps[selectedIndex + 1]?.kind !== 'reaction'}
                         onClick={() => moveReaction(1)}
                       >
-                        Move down
-                      </button>
-                      <button type="button" onClick={removeReaction}>
-                        Remove reaction
+                        ↓ Move down
                       </button>
                     </div>
                   )}
-                </>
+                  {fields.filter(([key]) => requiredKeys.includes(key)).map(renderField)}
+                  {fields.some(([key]) => !requiredKeys.includes(key)) && (
+                    <details className="builder-advanced" key={selected.id}>
+                      <summary>Optional settings</summary>
+                      {fields.filter(([key]) => !requiredKeys.includes(key)).map(renderField)}
+                    </details>
+                  )}
+                  {selected.kind === 'reaction' && (
+                    <button className="builder-remove" type="button" onClick={removeReaction}>
+                      Remove action
+                    </button>
+                  )}
+                </div>
               ) : (
-                <p>Select a step to edit its settings.</p>
+                <p className="builder-panel-empty">Choose a trigger to see its settings.</p>
               )}
             </aside>
           </div>
         </fieldset>
-        {save.isError && (
-          <div className="field-error" role="alert">
-            <p>{save.error.message}</p>
-            {Boolean(errors.length) && (
-              <ul>
-                {errors.map((error, index) => (
-                  <li key={index}>
-                    {error.nodeId &&
-                      `${steps.find((step) => step.id === error.nodeId)?.type ?? error.nodeId}: `}
-                    {error.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
       </form>
     </section>
   );

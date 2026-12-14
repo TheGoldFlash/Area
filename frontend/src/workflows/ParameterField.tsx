@@ -3,6 +3,8 @@ import type { Schema } from './builderModel';
 type Props = {
   name: string;
   schema: Schema;
+  displayName?: string;
+  help?: string;
   value: unknown;
   required: boolean;
   onChange: (value: unknown) => void;
@@ -13,6 +15,8 @@ type Props = {
 export default function ParameterField({
   name,
   schema,
+  displayName,
+  help,
   value,
   required,
   onChange,
@@ -21,7 +25,7 @@ export default function ParameterField({
 }: Props) {
   const type = Array.isArray(schema.type) ? undefined : schema.type;
   const isJson = type === 'object' || type === 'array';
-  const label = schema.title ?? name;
+  const label = displayName ?? schema.title ?? name;
   const inputId = `param-${name}`;
 
   const error =
@@ -101,11 +105,11 @@ export default function ParameterField({
               onChange(Number.isNaN(input.valueAsNumber) ? undefined : input.valueAsNumber);
               return;
             }
-            onChange(input.value);
+            onChange(input.value === '' && !required ? undefined : input.value);
           }}
         />
       )}
-      {schema.description && <small>{schema.description}</small>}
+      {(help ?? schema.description) && <small>{help ?? schema.description}</small>}
       {error && (
         <span className="field-error" role="alert">
           {error}
