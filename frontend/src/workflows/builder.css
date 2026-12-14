@@ -1,0 +1,493 @@
+.workflow-builder {
+  --builder-border: var(--app-border);
+  --builder-muted: var(--app-muted);
+  --builder-accent: var(--app-primary);
+  --builder-surface: var(--app-surface);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.builder-back {
+  display: inline-block;
+  color: var(--builder-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.builder-back:hover {
+  text-decoration: underline;
+}
+
+.builder-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.builder-heading h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.45rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.builder-save {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+}
+
+.builder-save button {
+  min-width: 9.5rem;
+  font-weight: 650;
+}
+
+.workflow-builder small {
+  color: var(--builder-muted);
+}
+
+.builder-fields {
+  padding: 0;
+  border: none;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.builder-setup,
+.builder-workspace,
+.builder-error {
+  border: 1px solid var(--builder-border);
+  border-radius: 0.85rem;
+  background: var(--builder-surface);
+}
+
+.builder-setup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.workflow-builder label {
+  display: grid;
+  gap: 0.35rem;
+  color: #233750;
+  font-size: 0.875rem;
+  font-weight: 650;
+  min-width: 0;
+}
+
+.workflow-builder input,
+.workflow-builder select,
+.workflow-builder textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #aebdd0;
+  border-radius: 0.45rem;
+  color: #17233c;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+.workflow-builder :is(button, input, select, textarea, summary, a):focus-visible {
+  outline: 2px solid var(--builder-accent);
+  outline-offset: 3px;
+}
+
+.builder-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr);
+  overflow: hidden;
+  box-shadow: 0 8px 26px rgb(22 45 77 / 6%);
+}
+
+.builder-flow {
+  min-width: 0;
+}
+
+.builder-flow-header,
+.builder-panel {
+  padding: 1.1rem 1.25rem;
+}
+
+.builder-flow-header h2,
+.builder-panel h2 {
+  margin: 0;
+  line-height: 1.3;
+  font-size: 1.05rem;
+}
+
+.builder-flow-header small {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.builder-canvas,
+.builder-empty {
+  background: #eff5fd;
+  border-block: 1px solid var(--builder-border);
+}
+
+.builder-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 2rem;
+  text-align: center;
+}
+
+.builder-empty p,
+.builder-panel p {
+  margin: 0.35rem 0 0;
+  color: var(--builder-muted);
+  font-size: 0.9rem;
+}
+
+.builder-empty p {
+  max-width: 26rem;
+}
+
+.workflow-step {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 235px;
+  min-height: 72px;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #bdcce0;
+  border-radius: 0.65rem;
+  background: #fff;
+  box-shadow: 0 3px 9px rgb(22 45 77 / 8%);
+  color: #17233c;
+}
+
+.workflow-step--trigger {
+  border-left: 4px solid #2966b7;
+}
+
+.workflow-step--reaction {
+  border-left: 4px solid #29826d;
+}
+
+.workflow-step-index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.75rem;
+  height: 1.75rem;
+  border-radius: 100%;
+  background: #e9f1fb;
+  color: #174987;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.workflow-step-kind {
+  display: block;
+  color: var(--builder-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.workflow-step strong {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.react-flow__node.selected .workflow-step {
+  outline: 2px solid var(--builder-accent);
+  outline-offset: 2px;
+}
+
+.react-flow__node.flow-node-error .workflow-step {
+  outline: 2px solid #b02535;
+  outline-offset: 2px;
+}
+
+.builder-add {
+  padding: 0.95rem 1.25rem;
+}
+
+.builder-add-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 0.65rem;
+  align-items: end;
+}
+
+.builder-add > small {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+.builder-add-button {
+  min-height: 2.65rem;
+}
+
+.builder-panel {
+  min-width: 0;
+  border-left: 1px solid var(--builder-border);
+}
+
+.builder-panel .parameter {
+  margin-top: 0.95rem;
+}
+
+.builder-panel-empty {
+  padding-bottom: 0.5rem;
+}
+
+.builder-step-settings {
+  margin-top: 1.05rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--builder-border);
+}
+
+.builder-step-settings h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.builder-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.parameter {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.parameter textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.builder-advanced {
+  margin-top: 0.85rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--builder-border);
+}
+
+.builder-advanced summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.builder-remove,
+.builder-error-link {
+  border: 0;
+  padding: 0;
+  color: #a32123;
+  background: transparent;
+  text-decoration: underline;
+  font-size: 0.875rem;
+}
+
+.builder-remove {
+  margin-top: 1rem;
+}
+
+.builder-error {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-color: #ebc4c9;
+  color: #882533;
+  background: #fff5f6;
+}
+
+.builder-error p,
+.builder-error ul {
+  margin: 0.35rem 0 0;
+}
+
+.workflow-step-copy {
+  min-width: 0;
+}
+
+.workflow-step-preview {
+  display: block;
+  overflow: hidden;
+  color: var(--builder-muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-builder form,
+.builder-fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.builder-fields {
+  overflow: auto;
+}
+
+.builder-back {
+  align-self: flex-start;
+}
+
+.builder-workspace {
+  flex: 1;
+  min-height: 15rem;
+}
+
+.builder-flow {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.builder-canvas,
+.builder-empty {
+  height: auto;
+  min-height: 0;
+}
+
+.builder-panel {
+  overflow: auto;
+}
+
+.builder-error {
+  flex: 0 1 auto;
+  max-height: 7rem;
+  overflow: auto;
+}
+
+.builder-view-switch {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .builder-heading {
+    gap: 0.5rem;
+    margin-block: 0.55rem 0.7rem;
+  }
+
+  .builder-heading h1 {
+    font-size: clamp(1.35rem, 5vw, 1.75rem);
+  }
+
+  .builder-save {
+    justify-items: end;
+    max-width: 54%;
+  }
+
+  .builder-save small {
+    text-align: right;
+  }
+
+  .builder-save .primary-button {
+    min-width: 0;
+    min-height: 2.25rem;
+  }
+
+  .builder-setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+    padding: 0.65rem;
+  }
+
+  .builder-view-switch {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.25rem;
+    margin-bottom: 0.4rem;
+    padding: 0.2rem;
+    border: 1px solid var(--app-border);
+    border-radius: 0.55rem;
+    background: var(--app-surface);
+  }
+
+  .builder-view-switch button {
+    flex: 1;
+    padding: 0.32rem 0.45rem;
+    border: 1px solid transparent;
+    border-radius: 0.35rem;
+    color: var(--app-muted);
+    background: transparent;
+    font-size: 0.85rem;
+    font-weight: 650;
+  }
+
+  .builder-view-switch button[aria-pressed='true'] {
+    color: var(--app-primary);
+    background: #eaf2fe;
+  }
+
+  .builder-view-switch button:disabled {
+    opacity: 0.55;
+  }
+
+  .builder-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 12rem;
+  }
+
+  .builder-workspace[data-mobile-view='workflow'] .builder-panel,
+  .builder-workspace[data-mobile-view='settings'] .builder-flow {
+    display: none;
+  }
+
+  .builder-panel {
+    border: 0;
+  }
+
+  .builder-flow-header,
+  .builder-panel,
+  .builder-add {
+    padding: 0.65rem 0.8rem;
+  }
+}
+
+.builder-save .builder-missing-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: #88530b;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 650;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.13rem;
+}
+
+.workflow-step--missing {
+  border-color: #b98531;
+  border-left: 4px solid #b98531;
+  background: #fffaf0;
+}
+
+.workflow-step-warning,
+.field-required {
+  color: #88530b;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.workflow-step-warning {
+  display: block;
+}
+
+.parameter :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: #b98531;
+}
