@@ -75,6 +75,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   const [selectedId, setSelectedId] = useState<string | undefined>(steps[0]?.id);
   const [reactionType, setReactionType] = useState('');
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
+  const [mobileView, setMobileView] = useState<'workflow' | 'settings'>('workflow');
   const [drafts, setDrafts] = useState<Record<string, { text: string; valid: boolean }>>({});
 
   const triggers = catalogue.services.flatMap((service) => service.actions);
@@ -140,6 +141,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     setSteps([...steps, step]);
     setSelectedId(step.id);
     setReactionType('');
+    setMobileView('settings');
     save.reset();
   }
 
@@ -292,7 +294,10 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                           <button
                             type="button"
                             className="builder-error-link"
-                            onClick={() => setSelectedId(step.id)}
+                            onClick={() => {
+                              setSelectedId(step.id);
+                              setMobileView('settings');
+                            }}
                           >
                             {blockLabel(step.type)}
                           </button>
@@ -306,7 +311,24 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
             </div>
           )}
 
-          <div className="builder-workspace">
+          <div className="builder-view-switch" role="group" aria-label="Editor view">
+            <button
+              type="button"
+              aria-pressed={mobileView === 'workflow'}
+              onClick={() => setMobileView('workflow')}
+            >
+              Workflow
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileView === 'settings'}
+              disabled={steps.length === 0}
+              onClick={() => setMobileView('settings')}
+            >
+              Step settings
+            </button>
+          </div>
+          <div className="builder-workspace" data-mobile-view={mobileView}>
             <div className="builder-flow">
               <div className="builder-flow-header">
                 <h2>Workflow steps</h2>
@@ -322,7 +344,10 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                     nodesDraggable={false}
                     nodesConnectable={false}
                     deleteKeyCode={null}
-                    onNodeClick={(_, node) => setSelectedId(node.id)}
+                    onNodeClick={(_, node) => {
+                      setSelectedId(node.id);
+                      setMobileView('settings');
+                    }}
                     onSelectionChange={({ nodes: selectedNodes }) => {
                       if (selectedNodes[0]) setSelectedId(selectedNodes[0].id);
                     }}

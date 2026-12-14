@@ -42,81 +42,117 @@ export default function WorkflowList() {
   });
 
   return (
-    <section>
+    <section className="workflow-page" aria-labelledby="workflow-title">
       <div className="page-heading">
-        <h1>Workflows</h1>
+        <h1 id="workflow-title">Workflows</h1>
         <Link className="primary-button" to="/workflows/new">
-          New workflow
+          <span aria-hidden="true">+</span> New workflow
         </Link>
       </div>
-      {workflows.isPending && <p role="status">Loading workflows…</p>}
-      {workflows.isError && (
-        <p role="alert">
-          {workflows.error.message}{' '}
-          <button type="button" onClick={() => void workflows.refetch()}>
-            Retry
-          </button>
-        </p>
-      )}
-      {action.isError && (
-        <p className="field-error" role="alert">
-          {action.error.message}
-        </p>
-      )}
-      {workflows.data?.length === 0 && <p>You have no workflows yet.</p>}
-      {Boolean(workflows.data?.length) && (
-        <ul className="workflow-list">
-          {workflows.data?.map((item) => (
-            <li key={item.id}>
-              <Link to={`/workflows/${encodeURIComponent(item.id)}`}>
-                <strong>{item.name}</strong>
-              </Link>
-              <span>{item.enabled ? 'Enabled' : 'Disabled'}</span>
-              <button
-                type="button"
-                aria-label={`${item.enabled ? 'Disable' : 'Enable'} ${item.name}`}
-                disabled={action.isPending || Boolean(deleteTarget)}
-                onClick={() => action.mutate({ item, kind: 'toggle' })}
-              >
-                {item.enabled ? 'Disable' : 'Enable'}
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete ${item.name}`}
-                disabled={action.isPending || Boolean(deleteTarget)}
-                onClick={() => {
-                  action.reset();
-                  setDeleteTarget(item);
-                }}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {deleteTarget && (
-        <section className="delete-confirmation" aria-labelledby="delete-title">
-          <h2 id="delete-title">Delete {deleteTarget.name}?</h2>
-          <button
-            type="button"
-            disabled={action.isPending}
-            onClick={() => action.mutate({ item: deleteTarget, kind: 'delete' })}
-          >
-            Confirm deletion
-          </button>{' '}
-          <button
-            type="button"
-            disabled={action.isPending}
-            onClick={() => {
-              action.reset();
-              setDeleteTarget(null);
-            }}
-          >
-            Cancel
-          </button>
-        </section>
-      )}
+
+      <div className="workflow-content">
+        {workflows.isPending && (
+          <p className="page-status" role="status">
+            Loading workflows…
+          </p>
+        )}
+        {workflows.isError && (
+          <div className="status-message status-message--error workflow-feedback" role="alert">
+            <span>{workflows.error.message}</span>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void workflows.refetch()}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {action.isError && (
+          <p className="status-message status-message--error" role="alert">
+            {action.error.message}
+          </p>
+        )}
+        {workflows.data?.length === 0 && (
+          <div className="workflow-empty">
+            <h2>No workflows yet</h2>
+            <p>Create a workflow to connect a trigger to one or more actions.</p>
+          </div>
+        )}
+        {Boolean(workflows.data?.length) && (
+          <ul className="workflow-list">
+            {workflows.data?.map((item) => (
+              <li className="workflow-card" key={item.id}>
+                <div className="workflow-row">
+                  <Link className="workflow-name" to={`/workflows/${encodeURIComponent(item.id)}`}>
+                    <span>{item.name}</span>
+                    <span className="workflow-open" aria-hidden="true">
+                      →
+                    </span>
+                  </Link>
+                  <span
+                    className={`workflow-status${item.enabled ? ' workflow-status--active' : ''}`}
+                  >
+                    {item.enabled ? 'Enabled' : 'Disabled'}
+                  </span>
+                  <div className="workflow-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      aria-label={`${item.enabled ? 'Disable' : 'Enable'} ${item.name}`}
+                      disabled={action.isPending || Boolean(deleteTarget)}
+                      onClick={() => action.mutate({ item, kind: 'toggle' })}
+                    >
+                      {item.enabled ? 'Disable' : 'Enable'}
+                    </button>
+                    <button
+                      className="danger-quiet-button"
+                      type="button"
+                      aria-label={`Delete ${item.name}`}
+                      disabled={action.isPending || Boolean(deleteTarget)}
+                      onClick={() => {
+                        action.reset();
+                        setDeleteTarget(item);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                {deleteTarget?.id === item.id && (
+                  <section className="delete-confirmation" aria-labelledby="delete-title">
+                    <div>
+                      <h2 id="delete-title">Delete {item.name}?</h2>
+                      <p>This workflow and its run history will be removed.</p>
+                    </div>
+                    <div className="workflow-actions">
+                      <button
+                        className="secondary-button"
+                        type="button"
+                        disabled={action.isPending}
+                        onClick={() => {
+                          action.reset();
+                          setDeleteTarget(null);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="danger-button"
+                        type="button"
+                        disabled={action.isPending}
+                        onClick={() => action.mutate({ item, kind: 'delete' })}
+                      >
+                        Confirm deletion
+                      </button>
+                    </div>
+                  </section>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

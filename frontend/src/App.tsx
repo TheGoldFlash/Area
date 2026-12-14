@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, NavLink, Navigate, Outlet, Route, Routes } from 'react-router';
 import { api } from './api';
 import AuthPage from './auth/AuthPage';
 import WorkflowList from './workflows/WorkflowList';
@@ -42,8 +42,8 @@ function SignOut() {
   }
 
   return (
-    <button type="button" onClick={logout} disabled={busy}>
-      Log out
+    <button className="secondary-button" type="button" onClick={logout} disabled={busy}>
+      {busy ? 'Logging out…' : 'Log out'}
     </button>
   );
 }
@@ -55,21 +55,37 @@ function Shell() {
     <>
       <header className="app-header">
         <Link className="brand" to="/">
-          AREA
+          <img src="/favicon.svg" alt="" width={32} height={32} />
+          <span>AREA</span>
         </Link>
         <nav aria-label="Main navigation">
           {token ? (
-            <SignOut />
+            <>
+              <NavLink className="nav-link" to="/workflows">
+                Workflows
+              </NavLink>
+              <SignOut />
+            </>
           ) : (
             <>
-              <Link to="/login">Log in</Link>
-              <Link to="/register">Register</Link>
+              <NavLink className="secondary-button auth-nav" to="/login">
+                Log in
+              </NavLink>
+              <NavLink className="primary-button auth-nav" to="/register">
+                Create account
+              </NavLink>
             </>
           )}
         </nav>
       </header>
       <main>
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <Suspense
+          fallback={
+            <p className="page-status" role="status">
+              Loading…
+            </p>
+          }
+        >
           <Outlet />
         </Suspense>
       </main>
@@ -97,7 +113,17 @@ export default function App() {
               <Route path="workflows/new" element={<WorkflowBuilder />} />
               <Route path="workflows/:id" element={<WorkflowBuilder />} />
             </Route>
-            <Route path="*" element={<h1>Page not found</h1>} />
+            <Route
+              path="*"
+              element={
+                <section className="status-page">
+                  <h1>Page not found</h1>
+                  <Link className="primary-button" to="/">
+                    Back to AREA
+                  </Link>
+                </section>
+              }
+            />
           </Route>
         </Routes>
       </BrowserRouter>

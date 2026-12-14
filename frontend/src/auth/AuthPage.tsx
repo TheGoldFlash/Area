@@ -81,68 +81,85 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <section className="auth-card">
-      <h1>{signup ? 'Create account' : 'Log in'}</h1>
-      {!signup && location.state?.registered && (
-        <p role="status">Account created. Log in to continue.</p>
-      )}
-      <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
-        {signup && (
-          <label>
-            Username
-            <input
-              autoComplete="username"
-              aria-invalid={Boolean(errors.username)}
-              aria-describedby={errors.username ? 'username-error' : undefined}
-              {...register('username')}
-            />
-            {errors.username && (
-              <span id="username-error" className="field-error" role="alert">
-                {errors.username.message}
-              </span>
+    <section className="auth-page" aria-labelledby="auth-title">
+      <div className="auth-card">
+        <div className="auth-visual" aria-hidden="true" />
+        <div className="auth-content">
+          <h1 id="auth-title">{signup ? 'Create your account' : 'Log in to AREA'}</h1>
+          {!signup && location.state?.registered && (
+            <p className="status-message status-message--success" role="status">
+              Account created. Log in to continue.
+            </p>
+          )}
+          <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
+            {signup && (
+              <label>
+                Username
+                <input
+                  autoComplete="username"
+                  aria-invalid={Boolean(errors.username)}
+                  aria-describedby={errors.username ? 'username-error' : undefined}
+                  {...register('username')}
+                />
+                {errors.username && (
+                  <span id="username-error" className="field-error" role="alert">
+                    {errors.username.message}
+                  </span>
+                )}
+              </label>
             )}
-          </label>
-        )}
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            {...register('email', { setValueAs: (value: string) => value.trim() })}
-          />
-          {errors.email && (
-            <span id="email-error" className="field-error" role="alert">
-              {errors.email.message}
-            </span>
-          )}
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete={signup ? 'new-password' : 'current-password'}
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? 'password-error' : undefined}
-            {...register('password')}
-          />
-          {errors.password && (
-            <span id="password-error" className="field-error" role="alert">
-              {errors.password.message}
-            </span>
-          )}
-        </label>
-        {errors.root && (
-          <p className="field-error" role="alert">
-            {errors.root.message}
+            <label>
+              Email
+              <input
+                type="email"
+                autoComplete="email"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'email-error' : undefined}
+                {...register('email', { setValueAs: (value: string) => value.trim() })}
+              />
+              {errors.email && (
+                <span id="email-error" className="field-error" role="alert">
+                  {errors.email.message}
+                </span>
+              )}
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                autoComplete={signup ? 'new-password' : 'current-password'}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? 'password-error' : signup ? 'password-hint' : undefined
+                }
+                {...register('password')}
+              />
+              {signup && !errors.password && (
+                <small id="password-hint">Use at least 8 characters.</small>
+              )}
+              {errors.password && (
+                <span id="password-error" className="field-error" role="alert">
+                  {errors.password.message}
+                </span>
+              )}
+            </label>
+            {errors.root && (
+              <p className="status-message status-message--error" role="alert">
+                {errors.root.message}
+              </p>
+            )}
+            <button type="submit" className="primary-button" disabled={isSubmitting}>
+              {isSubmitting ? 'Please wait…' : signup ? 'Create account' : 'Log in'}
+            </button>
+          </form>
+          <p className="auth-switch">
+            {signup ? 'Already have an account?' : 'New to AREA?'}{' '}
+            <Link to={signup ? '/login' : '/register'}>
+              {signup ? 'Log in' : 'Create an account'}
+            </Link>
           </p>
-        )}
-        <button type="submit" className="primary-button" disabled={isSubmitting}>
-          {isSubmitting ? 'Please wait…' : signup ? 'Create account' : 'Log in'}
-        </button>
-      </form>
-      <Link to={signup ? '/login' : '/register'}>{signup ? 'Log in' : 'Create an account'}</Link>
+        </div>
+      </div>
     </section>
   );
 }
