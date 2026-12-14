@@ -9,30 +9,42 @@ import type { WorkflowStep } from './WorkflowStepNode';
 import {
   blockDescription,
   blockLabel,
+  comparisonLabels,
   parameterHelp,
   parameterLabel,
   stepPreview,
 } from './blockLabels';
-import { createStep } from './builderModel';
-import type { Catalogue, Workflow } from './builderModel';
+import { createStep, requiredFields } from './builderModel';
+import type { Catalogue, Step, Workflow } from './builderModel';
+import { branchLabels, layoutWorkflow } from './conditionLayout';
 import '@xyflow/react/dist/style.css';
 import './builder.css';
 
 const nodeTypes = { step: WorkflowStepNode };
 
-function FitSteps({ count, canvas }: { count: number; canvas: HTMLDivElement | null }) {
+function FitSteps({
+  width: graphWidth,
+  height: graphHeight,
+  canvas,
+}: {
+  width: number;
+  height: number;
+  canvas: HTMLDivElement | null;
+}) {
   const { setViewport, viewportInitialized } = useReactFlow();
   useEffect(() => {
-    if (!canvas || !viewportInitialized || count === 0) return;
+    if (!canvas || !viewportInitialized || graphHeight === 0) return;
     const element = canvas;
 
     function fit() {
       const width = element.clientWidth;
       const height = element.clientHeight;
-      const graphHeight = (count - 1) * 110 + 86;
-      const zoom = Math.max(0.25, Math.min(1.05, (width - 56) / 235, (height - 48) / graphHeight));
+      const zoom = Math.max(
+        0.25,
+        Math.min(1.05, (width - 56) / graphWidth, (height - 48) / graphHeight),
+      );
       void setViewport({
-        x: Math.max(18, (width - 235 * zoom) / 2),
+        x: Math.max(18, (width - graphWidth * zoom) / 2),
         y: Math.max(16, (height - graphHeight * zoom) / 2),
         zoom,
       });
@@ -42,7 +54,7 @@ function FitSteps({ count, canvas }: { count: number; canvas: HTMLDivElement | n
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [canvas, count, setViewport, viewportInitialized]);
+  }, [canvas, graphWidth, graphHeight, setViewport, viewportInitialized]);
   return null;
 }
 
@@ -74,6 +86,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   const [steps, setSteps] = useState(workflow?.definition.nodes ?? []);
   const [selectedId, setSelectedId] = useState<string | undefined>(steps[0]?.id);
   const [reactionType, setReactionType] = useState('');
+  const [reactionBranch, setReactionBranch] = useState<NonNullable<Step['branch']>>('true');
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [mobileView, setMobileView] = useState<'workflow' | 'settings'>('workflow');
   const [drafts, setDrafts] = useState<Record<string, { text: string; valid: boolean }>>({});
@@ -82,10 +95,10 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   const reactions = catalogue.services.flatMap((service) => service.reactions);
   const conditions = catalogue.services.flatMap((service) => service.conditions);
   const trigger = steps.find((step) => step.kind === 'trigger');
+  const condition = steps.find((step) => step.kind === 'condition');
+  const catalogueBlocks = [...triggers, ...reactions, ...conditions];
   const selected = steps.find((step) => step.id === selectedId);
-  const selectedBlock = [...triggers, ...reactions, ...conditions].find(
-    (block) => block.id === selected?.type,
-  );
+  const selectedBlock = catalogueBlocks.find((block) => block.id === selected?.type);
 
   const save = useMutation({
     mutationFn: () =>
@@ -101,14 +114,21 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   });
   const errors = save.error instanceof ApiError ? save.error.details : [];
   const selectedIndex = steps.findIndex((step) => step.id === selectedId);
+  const siblings = steps.filter(
+    (step) => step.kind === 'reaction' && step.branch === selected?.branch,
+  );
+  const siblingIndex = siblings.findIndex((step) => step.id === selectedId);
   const reactionBlock = reactions.find((block) => block.id === reactionType);
-  const requiredKeys = selectedBlock?.params.required ?? [];
-  const fields = Object.entries(selectedBlock?.params.properties ?? {});
+  const requiredKeys = selected ? requiredFields(selected, selectedBlock) : [];
+  const fields = Object.entries(selectedBlock?.params.properties ?? {}).filter(
+    ([key]) =>
+      selected?.type !== 'core.if' ||
+      key !== 'right' ||
+      (selected.params?.operator && selected.params.operator !== 'exists'),
+  );
   const missingSettings = steps.flatMap((step, index) => {
-    const block = [...triggers, ...reactions, ...conditions].find(
-      (entry) => entry.id === step.type,
-    );
-    const fields = block?.params.required?.filter((key) => step.params?.[key] === undefined) ?? [];
+    const block = catalogueBlocks.find((entry) => entry.id === step.type);
+    const fields = requiredFields(step, block).filter((key) => step.params?.[key] === undefined);
     return fields.length ? [{ step, index, fields, block }] : [];
   });
   const firstIncomplete = missingSettings[0];
@@ -117,11 +137,13 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     ? 'Give your workflow a name.'
     : !trigger
       ? 'Choose what starts the workflow.'
-      : !steps.some((step) => step.kind === 'reaction')
+      : !condition && !steps.some((step) => step.kind === 'reaction')
         ? 'Add at least one action.'
         : Object.values(drafts).some((draft) => !draft.valid)
           ? 'Correct the invalid settings before saving.'
           : '';
+  const branchHint =
+    condition && !steps.some((step) => step.branch) ? 'Add an action to at least one branch.' : '';
   const missingHint = firstIncomplete
     ? `Step ${firstIncomplete.index + 1}: ${firstIncomplete.fields
         .map(
@@ -132,7 +154,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
         )
         .join(', ')} required`
     : '';
-  const saveHint = setupHint || missingHint;
+  const saveHint = setupHint || missingHint || branchHint;
 
   function openMissingSettings() {
     if (!firstIncomplete) return;
@@ -158,10 +180,40 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     const block = reactions.find((entry) => entry.id === reactionType);
     if (!block) return;
     const step = createStep('reaction', block);
+    if (condition) step.branch = reactionBranch;
     setSteps([...steps, step]);
     setSelectedId(step.id);
     setReactionType('');
     setMobileView('settings');
+    save.reset();
+  }
+
+  function addCondition() {
+    const block = conditions.find((entry) => entry.id === 'core.if');
+    if (!trigger || condition || !block) return;
+    const step = createStep('condition', block);
+    setSteps([...steps, step]);
+    setSelectedId(step.id);
+    setReactionBranch('true');
+    setMobileView('settings');
+    save.reset();
+  }
+
+  function removeCondition() {
+    if (!condition) return;
+    setSteps(
+      steps
+        .filter((step) => step.id !== condition.id)
+        .map((step) => {
+          if (!step.branch) return step;
+          const linearStep = { ...step };
+          delete linearStep.branch;
+          return linearStep;
+        }),
+    );
+    clearDrafts(condition.id);
+    setSelectedId(trigger?.id);
+    setMobileView('workflow');
     save.reset();
   }
 
@@ -177,6 +229,8 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
         if (step.id !== id) return step;
         const params = { ...step.params, [key]: value };
         if (value === undefined) delete params[key];
+        if (step.type === 'core.if' && key === 'operator' && value === 'exists')
+          delete params.right;
         return { ...step, params };
       }),
     );
@@ -184,8 +238,9 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   }
 
   function moveReaction(direction: -1 | 1) {
-    const target = selectedIndex + direction;
-    if (selected?.kind !== 'reaction' || steps[target]?.kind !== 'reaction') return;
+    const neighbour = siblings[siblingIndex + direction];
+    if (selected?.kind !== 'reaction' || !neighbour) return;
+    const target = steps.findIndex((step) => step.id === neighbour.id);
     const reordered = [...steps];
     [reordered[target], reordered[selectedIndex]] = [reordered[selectedIndex], reordered[target]];
     setSteps(reordered);
@@ -200,25 +255,23 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     save.reset();
   }
 
+  const { positions, edges, width, height } = layoutWorkflow(steps);
+  const sourceIds = new Set(edges.map((edge) => edge.source));
   const nodes: WorkflowStep[] = steps.map((step, index) => ({
     id: step.id,
     type: 'step',
-    position: { x: 0, y: index * 110 },
+    position: positions[index],
     data: {
       label: blockLabel(step.type),
       preview: stepPreview(step),
       missing: missingSettings.find((entry) => entry.step.id === step.id)?.fields.length ?? 0,
       order: index + 1,
       kind: step.kind,
-      last: index === steps.length - 1,
+      last: !sourceIds.has(step.id),
+      branchLabel: step.branch && branchLabels[step.branch],
     },
     selected: step.id === selectedId,
     className: errors.some((error) => error.nodeId === step.id) ? 'flow-node-error' : undefined,
-  }));
-  const edges = steps.slice(1).map((step, index) => ({
-    id: `${steps[index].id}-${step.id}`,
-    source: steps[index].id,
-    target: step.id,
   }));
 
   function renderField([key, schema]: (typeof fields)[number]) {
@@ -229,6 +282,9 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
         name={key}
         schema={schema}
         displayName={parameterLabel(selected.type, key)}
+        optionLabels={
+          selected.type === 'core.if' && key === 'operator' ? comparisonLabels : undefined
+        }
         help={parameterHelp(selected.type, key)}
         value={selected.params?.[key]}
         required={requiredKeys.includes(key)}
@@ -364,8 +420,26 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
           <div className="builder-workspace" data-mobile-view={mobileView}>
             <div className="builder-flow">
               <div className="builder-flow-header">
-                <h2>Workflow steps</h2>
-                {trigger && <small>Steps run from top to bottom.</small>}
+                <div>
+                  <h2>Workflow steps</h2>
+                  {trigger && (
+                    <small>
+                      {condition
+                        ? 'Only the matching branch runs.'
+                        : 'Steps run from top to bottom.'}
+                    </small>
+                  )}
+                </div>
+                {trigger && conditions.some((block) => block.id === 'core.if') && (
+                  <button
+                    className="builder-button"
+                    type="button"
+                    disabled={Boolean(condition)}
+                    onClick={addCondition}
+                  >
+                    Add condition
+                  </button>
+                )}
               </div>
               {trigger ? (
                 <div className="builder-canvas" ref={setCanvas}>
@@ -385,7 +459,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                       if (selectedNodes[0]) setSelectedId(selectedNodes[0].id);
                     }}
                   >
-                    <FitSteps count={steps.length} canvas={canvas} />
+                    <FitSteps width={width} height={height} canvas={canvas} />
                     <Background gap={20} color="#c6d5e9" />
                     <Controls showInteractive={false} />
                   </ReactFlow>
@@ -398,9 +472,25 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
               )}
               {trigger && (
                 <div className="builder-add">
-                  <div className="builder-add-controls">
+                  <div
+                    className={`builder-add-controls${condition ? ' builder-add-controls--branch' : ''}`}
+                  >
+                    {condition && (
+                      <label>
+                        <span>Add to branch</span>
+                        <select
+                          value={reactionBranch}
+                          onChange={(event) =>
+                            setReactionBranch(event.target.value === 'false' ? 'false' : 'true')
+                          }
+                        >
+                          <option value="true">If true</option>
+                          <option value="false">If false</option>
+                        </select>
+                      </label>
+                    )}
                     <label>
-                      <span>Then do this</span>
+                      <span>{condition ? 'Action' : 'Then do this'}</span>
                       <select
                         value={reactionType}
                         onChange={(event) => setReactionType(event.target.value)}
@@ -441,6 +531,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                     {steps.map((step, index) => (
                       <option key={step.id} value={step.id}>
                         {index + 1}. {blockLabel(step.type)}
+                        {step.branch && ` · ${branchLabels[step.branch]}`}
                       </option>
                     ))}
                   </select>
@@ -450,12 +541,13 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                 <div className="builder-step-settings">
                   <h3>{blockLabel(selected.type)}</h3>
                   <p>{blockDescription(selected.type, selectedBlock?.description)}</p>
+                  {selected.branch && <p>Branch: {branchLabels[selected.branch]}</p>}
                   {selected.kind === 'reaction' && (
                     <div className="builder-toolbar" role="group" aria-label="Action order">
                       <button
                         className="builder-button"
                         type="button"
-                        disabled={steps[selectedIndex - 1]?.kind !== 'reaction'}
+                        disabled={siblingIndex <= 0}
                         onClick={() => moveReaction(-1)}
                       >
                         ↑ Move up
@@ -463,7 +555,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                       <button
                         className="builder-button"
                         type="button"
-                        disabled={steps[selectedIndex + 1]?.kind !== 'reaction'}
+                        disabled={siblingIndex >= siblings.length - 1}
                         onClick={() => moveReaction(1)}
                       >
                         ↓ Move down
@@ -476,6 +568,14 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
                       <summary>Optional settings</summary>
                       {fields.filter(([key]) => !requiredKeys.includes(key)).map(renderField)}
                     </details>
+                  )}
+                  {selected.kind === 'condition' && (
+                    <div className="builder-condition-remove">
+                      <button className="builder-remove" type="button" onClick={removeCondition}>
+                        Remove condition
+                      </button>
+                      <p>Actions from both branches will remain in one sequence.</p>
+                    </div>
                   )}
                   {selected.kind === 'reaction' && (
                     <button className="builder-remove" type="button" onClick={removeReaction}>

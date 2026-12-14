@@ -4,6 +4,7 @@ type Props = {
   name: string;
   schema: Schema;
   displayName?: string;
+  optionLabels?: Record<string, string>;
   help?: string;
   value: unknown;
   required: boolean;
@@ -17,6 +18,7 @@ export default function ParameterField({
   name,
   schema,
   displayName,
+  optionLabels,
   help,
   value,
   required,
@@ -80,7 +82,7 @@ export default function ParameterField({
           <option value="">Select…</option>
           {schema.enum.map((option) => (
             <option key={JSON.stringify(option)} value={JSON.stringify(option)}>
-              {String(option)}
+              {optionLabels?.[String(option)] ?? String(option)}
             </option>
           ))}
         </select>

@@ -43,3 +43,10 @@ export function createStep(kind: Step['kind'], block: Block): Step {
     params,
   };
 }
+
+export function requiredFields(step: Step, block?: Block) {
+  const required = block?.params.required ?? [];
+  if (step.type !== 'core.if') return required;
+  const fields = required.filter((name) => name !== 'right');
+  return step.params?.operator && step.params.operator !== 'exists' ? [...fields, 'right'] : fields;
+}
