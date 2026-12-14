@@ -5,17 +5,21 @@ info:
 paths:
   /health:
     get:
-      summary: Health check
+      summary: Health check (database first)
+      description: >
+        Each check is bounded (500 ms) so the endpoint always answers within
+        1 second. Never contains error messages or connection strings.
       responses:
         '200':
-          description: Server is up
+          description: All required checks pass
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  status: { type: string, example: ok }
-                  uptime: { type: number }
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: A required check fails
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
   /about.json:
     get:
       summary: Catalogue of services, actions and reactions
@@ -201,6 +205,19 @@ components:
       required: true
       schema: { type: string, format: uuid }
   schemas:
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok, fail] }
+        checks:
+          type: object
+          properties:
+            database:
+              type: object
+              properties:
+                status: { type: string, enum: [up, down] }
+                latencyMs: { type: integer, example: 3 }
     About:
       type: object
       required: [schemaVersion, services]

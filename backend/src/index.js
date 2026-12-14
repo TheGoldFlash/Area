@@ -12,6 +12,7 @@ import { authRouter } from './routes/auth.js';
 import { requireAuth } from './auth/requireAuth.js';
 import { HttpError } from './errors.js';
 import { workflowsRouter } from './routes/workflows.js';
+import { healthHandler } from './health.js';
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -31,9 +32,7 @@ app.use(
   }),
 );
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', uptime: process.uptime() });
-});
+app.get('/health', healthHandler);
 
 app.use('/auth', authRouter);
 
