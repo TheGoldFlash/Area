@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { BlockRegistry } from '../src/blocks/registry.js';
 import { registerAllServices } from '../src/blocks/index.js';
-import { MAX_BODY_BYTES } from '../src/blocks/http/index.js';
 import { allowedHostsGuard } from '../src/http/allowed-hosts.js';
 import { validateKeyPaths } from '../src/workflows/key-paths.js';
 import { executeRun } from '../src/engine/execute-run.js';
@@ -15,7 +14,7 @@ const server = http.createServer(async (req, res) => {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   if (req.url === '/missing') return res.writeHead(404).end('nope');
-  if (req.url === '/big') return res.end('x'.repeat(MAX_BODY_BYTES * 3));
+  if (req.url === '/big') return res.end('x'.repeat(10000 * 3));
   res.setHeader('content-type', 'application/json');
   res.end(
     JSON.stringify({
@@ -102,7 +101,7 @@ test('an HTTP error status is published, not a failure', async () => {
 
 test('the body is truncated', async () => {
   const { last } = await call({ url: `${base}/big` });
-  assert.equal(last.output.body.length, MAX_BODY_BYTES);
+  assert.equal(last.output.body.length, 10000);
 });
 
 test('a host that is not in HTTP_ALLOWED_HOSTS fails the node with a clear message', async () => {
