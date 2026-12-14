@@ -491,3 +491,55 @@
 .parameter :is(input, select, textarea)[aria-invalid='true'] {
   border-color: #b98531;
 }
+
+.builder-flow-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.workflow-step--condition {
+  position: relative;
+  min-height: 98px;
+  padding-bottom: 1.65rem;
+  border-left: 4px solid #7356a9;
+}
+
+.workflow-step--condition.workflow-step--missing {
+  border-left-color: #b98531;
+}
+
+.workflow-condition-branches {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-top: 1px solid #ddd6ed;
+  border-radius: 0 0 0.6rem 0.6rem;
+  color: #594587;
+  background: #f5f0ff;
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.workflow-condition-branches span {
+  padding: 0.15rem 0;
+}
+
+.builder-add-controls--branch {
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr) max-content;
+}
+
+@media (max-width: 31rem) {
+  .builder-add-controls--branch {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .builder-add-controls--branch > :first-child {
+    grid-column: 1 / -1;
+  }
+}

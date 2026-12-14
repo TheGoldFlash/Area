@@ -8,6 +8,7 @@ export type WorkflowStep = Node<
     missing: number;
     order: number;
     kind: 'trigger' | 'reaction' | 'condition';
+    branchLabel?: string;
     last: boolean;
   },
   'step'
@@ -24,7 +25,11 @@ export default function WorkflowStepNode({ data }: NodeProps<WorkflowStep>) {
       </span>
       <div className="workflow-step-copy">
         <span className="workflow-step-kind">
-          {data.kind === 'trigger' ? 'Starts when' : 'Then'}
+          {data.kind === 'trigger'
+            ? 'Starts when'
+            : data.kind === 'condition'
+              ? 'Condition'
+              : (data.branchLabel ?? 'Then')}
         </span>
         <strong>{data.label}</strong>
         {data.missing ? (
@@ -35,7 +40,16 @@ export default function WorkflowStepNode({ data }: NodeProps<WorkflowStep>) {
           data.preview && <span className="workflow-step-preview">{data.preview}</span>
         )}
       </div>
-      {!data.last && <Handle type="source" position={Position.Bottom} />}
+      {data.kind === 'condition' ? (
+        <div className="workflow-condition-branches">
+          <span>If true</span>
+          <span>If false</span>
+          <Handle id="then" type="source" position={Position.Bottom} style={{ left: '25%' }} />
+          <Handle id="else" type="source" position={Position.Bottom} style={{ left: '75%' }} />
+        </div>
+      ) : (
+        !data.last && <Handle type="source" position={Position.Bottom} />
+      )}
     </div>
   );
 }

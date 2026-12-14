@@ -54,6 +54,9 @@ export function stepPreview(step: Step) {
 
 export function parameterLabel(block: string, name: string) {
   if (block === 'echo.tick' && name === 'fixedKey') return 'Deduplication key';
+  if (block === 'core.if' && name === 'left') return 'First value';
+  if (block === 'core.if' && name === 'operator') return 'Comparison';
+  if (block === 'core.if' && name === 'right') return 'Second value';
   if (name === 'text' || name === 'content') return 'Message';
   if (name === 'webhookUrl') return 'Discord webhook URL';
   if (name === 'url') return 'URL';
@@ -70,3 +73,12 @@ export function parameterHelp(block: string, name: string) {
   if (name === 'headers') return 'Optional headers as a JSON object.';
   return undefined;
 }
+
+export const comparisonLabels: Record<string, string> = {
+  equals: 'Equals',
+  notEquals: 'Does not equal',
+  contains: 'Contains',
+  gt: 'Is greater than',
+  lt: 'Is less than',
+  exists: 'Exists',
+};
