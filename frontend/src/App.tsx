@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router';
 import { api } from './api';
 import AuthPage from './auth/AuthPage';
+import WorkflowList, { WorkflowBuilderPlaceholder } from './workflows/WorkflowList';
 import { getToken, setToken, subscribeToToken } from './auth/session';
 
 function PublicLayout() {
@@ -88,7 +89,9 @@ export default function App() {
               <Route path="register" element={<AuthPage key="register" mode="register" />} />
             </Route>
             <Route element={<PrivateLayout />}>
-              <Route path="workflows" element={<h1>Workflows</h1>} />
+              <Route path="workflows" element={<WorkflowList />} />
+              <Route path="workflows/new" element={<WorkflowBuilderPlaceholder />} />
+              <Route path="workflows/:id" element={<WorkflowBuilderPlaceholder />} />
             </Route>
             <Route path="*" element={<h1>Page not found</h1>} />
           </Route>
