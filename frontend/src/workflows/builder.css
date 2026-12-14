@@ -543,3 +543,24 @@
     grid-column: 1 / -1;
   }
 }
+
+.parameter-data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.workflow-builder .parameter-data select {
+  flex: 1 1 10rem;
+  min-height: 2rem;
+  padding-block: 0.22rem;
+  color: var(--app-primary);
+  background: #f3f7fd;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.parameter-data small {
+  flex-basis: 100%;
+}
