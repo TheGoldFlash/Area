@@ -17,6 +17,7 @@ import {
 import { createStep, requiredFields } from './builderModel';
 import type { Catalogue, Step, Workflow } from './builderModel';
 import { branchLabels, layoutWorkflow } from './conditionLayout';
+import { publishedData } from './publishedData';
 import '@xyflow/react/dist/style.css';
 import './builder.css';
 
@@ -114,6 +115,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   });
   const errors = save.error instanceof ApiError ? save.error.details : [];
   const selectedIndex = steps.findIndex((step) => step.id === selectedId);
+  const references = publishedData(steps, selectedIndex, catalogueBlocks);
   const siblings = steps.filter(
     (step) => step.kind === 'reaction' && step.branch === selected?.branch,
   );
@@ -281,6 +283,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
         key={`${selected.id}:${selected.type}:${key}`}
         name={key}
         schema={schema}
+        references={references}
         displayName={parameterLabel(selected.type, key)}
         optionLabels={
           selected.type === 'core.if' && key === 'operator' ? comparisonLabels : undefined
