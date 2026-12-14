@@ -1,4 +1,5 @@
 import { Agent, request } from 'undici';
+import { allowedHostsGuard } from './allowed-hosts.js';
 
 export function createHttpClient({ guards = [], dispatcher = new Agent() } = {}) {
   return {
@@ -14,5 +15,4 @@ export function createHttpClient({ guards = [], dispatcher = new Agent() } = {})
     },
   };
 }
-
-export const httpClient = createHttpClient();
+export const httpClient = createHttpClient({ guards: [allowedHostsGuard()] });

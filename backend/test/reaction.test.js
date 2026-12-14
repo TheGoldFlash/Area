@@ -158,12 +158,13 @@ test('http client: reaches a server and does not follow redirects', async (t) =>
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
+  const client = createHttpClient();
 
-  const ok = await httpClient.request(`${base}/ok`);
+  const ok = await client.request(`${base}/ok`);
   assert.equal(ok.statusCode, 200);
   assert.equal(await ok.body.text(), 'pong');
 
-  const redirect = await httpClient.request(`${base}/redirect`);
+  const redirect = await client.request(`${base}/redirect`);
   assert.equal(redirect.statusCode, 302);
   await redirect.body.dump();
 });

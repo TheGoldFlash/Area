@@ -21,6 +21,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
       HOOK_INTERVAL_SECONDS: ${HOOK_INTERVAL_SECONDS:-30}
+      HTTP_ALLOWED_HOSTS: ${HTTP_ALLOWED_HOSTS:-}
     ports:
       - '8080:8080'
     depends_on:
