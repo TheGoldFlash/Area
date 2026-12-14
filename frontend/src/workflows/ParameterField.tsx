@@ -7,6 +7,7 @@ type Props = {
   help?: string;
   value: unknown;
   required: boolean;
+  missing: boolean;
   onChange: (value: unknown) => void;
   draft?: { text: string; valid: boolean };
   onDraftChange: (text: string, valid: boolean) => void;
@@ -19,6 +20,7 @@ export default function ParameterField({
   help,
   value,
   required,
+  missing,
   onChange,
   draft,
   onDraftChange,
@@ -34,6 +36,13 @@ export default function ParameterField({
         ? 'Enter a JSON array.'
         : 'Enter a JSON object.'
       : '';
+
+  const fieldMessage = error || (missing ? 'Required before saving.' : '');
+  const inputAccessibility = {
+    'aria-required': required,
+    'aria-invalid': Boolean(fieldMessage),
+    'aria-describedby': fieldMessage ? `${inputId}-error` : undefined,
+  };
 
   function editJson(text: string) {
     try {
@@ -62,6 +71,7 @@ export default function ParameterField({
       {schema.enum ? (
         <select
           id={inputId}
+          {...inputAccessibility}
           value={value === undefined ? '' : JSON.stringify(value)}
           onChange={(event) =>
             onChange(event.target.value ? JSON.parse(event.target.value) : undefined)
@@ -77,6 +87,7 @@ export default function ParameterField({
       ) : type === 'boolean' ? (
         <select
           id={inputId}
+          {...inputAccessibility}
           value={value === undefined ? '' : String(value)}
           onChange={(event) =>
             onChange(event.target.value === '' ? undefined : event.target.value === 'true')
@@ -89,13 +100,14 @@ export default function ParameterField({
       ) : isJson ? (
         <textarea
           id={inputId}
-          aria-invalid={Boolean(error)}
+          {...inputAccessibility}
           value={draft?.text ?? (value === undefined ? '' : JSON.stringify(value, null, 2))}
           onChange={(event) => editJson(event.target.value)}
         />
       ) : (
         <input
           id={inputId}
+          {...inputAccessibility}
           type={type === 'number' || type === 'integer' ? 'number' : 'text'}
           step={type === 'integer' ? '1' : 'any'}
           value={value === undefined ? '' : String(value)}
@@ -105,14 +117,14 @@ export default function ParameterField({
               onChange(Number.isNaN(input.valueAsNumber) ? undefined : input.valueAsNumber);
               return;
             }
-            onChange(input.value === '' && !required ? undefined : input.value);
+            onChange(input.value === '' ? undefined : input.value);
           }}
         />
       )}
       {(help ?? schema.description) && <small>{help ?? schema.description}</small>}
-      {error && (
-        <span className="field-error" role="alert">
-          {error}
+      {fieldMessage && (
+        <span id={`${inputId}-error`} className={error ? 'field-error' : 'field-required'}>
+          {fieldMessage}
         </span>
       )}
     </div>

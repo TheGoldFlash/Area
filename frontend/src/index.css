@@ -113,7 +113,7 @@ main {
   overflow: hidden;
 }
 
-:where(.primary-button, .secondary-button, .danger-button, .danger-quiet-button, .builder-button) {
+:is(.primary-button, .secondary-button, .danger-button, .danger-quiet-button, .builder-button) {
   display: inline-flex;
   min-height: 2.45rem;
   align-items: center;
@@ -242,6 +242,7 @@ main {
 .auth-card {
   display: grid;
   width: min(100%, 55rem);
+  min-height: min(30rem, calc(100dvh - 7rem));
   grid-template-columns: minmax(0, 1fr) minmax(19rem, 1fr);
   border: 1px solid var(--app-border);
   border-radius: calc(var(--app-radius) + 0.2rem);
@@ -251,11 +252,12 @@ main {
 }
 
 .auth-visual {
-  background: #09182e url('/area-auth-visual.webp') center / cover no-repeat;
+  background: #010f25 url('/area-auth-visual.webp') center / contain no-repeat;
 }
 
 .auth-content {
   display: grid;
+  align-content: center;
   gap: clamp(0.8rem, 2vh, 1.15rem);
   padding: clamp(1.1rem, 4vw, 2.5rem);
 }
@@ -460,6 +462,7 @@ main {
 @media (max-width: 42rem) {
   .auth-card {
     width: min(100%, 27rem);
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
   }
 

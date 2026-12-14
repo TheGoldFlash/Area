@@ -457,3 +457,37 @@
     padding: 0.65rem 0.8rem;
   }
 }
+
+.builder-save .builder-missing-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: #88530b;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 650;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.13rem;
+}
+
+.workflow-step--missing {
+  border-color: #b98531;
+  border-left: 4px solid #b98531;
+  background: #fffaf0;
+}
+
+.workflow-step-warning,
+.field-required {
+  color: #88530b;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.workflow-step-warning {
+  display: block;
+}
+
+.parameter :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: #b98531;
+}

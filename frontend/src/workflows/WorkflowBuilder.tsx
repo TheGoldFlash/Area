@@ -29,7 +29,7 @@ function FitSteps({ count, canvas }: { count: number; canvas: HTMLDivElement | n
     function fit() {
       const width = element.clientWidth;
       const height = element.clientHeight;
-      const graphHeight = (count - 1) * 110 + 72;
+      const graphHeight = (count - 1) * 110 + 86;
       const zoom = Math.max(0.25, Math.min(1.05, (width - 56) / 235, (height - 48) / graphHeight));
       void setViewport({
         x: Math.max(18, (width - 235 * zoom) / 2),
@@ -104,14 +104,16 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
   const reactionBlock = reactions.find((block) => block.id === reactionType);
   const requiredKeys = selectedBlock?.params.required ?? [];
   const fields = Object.entries(selectedBlock?.params.properties ?? {});
-  const missingParams = steps.some((step) => {
+  const missingSettings = steps.flatMap((step, index) => {
     const block = [...triggers, ...reactions, ...conditions].find(
       (entry) => entry.id === step.type,
     );
-    return block?.params.required?.some((key) => step.params?.[key] === undefined);
+    const fields = block?.params.required?.filter((key) => step.params?.[key] === undefined) ?? [];
+    return fields.length ? [{ step, index, fields, block }] : [];
   });
+  const firstIncomplete = missingSettings[0];
 
-  const saveHint = !name.trim()
+  const setupHint = !name.trim()
     ? 'Give your workflow a name.'
     : !trigger
       ? 'Choose what starts the workflow.'
@@ -119,9 +121,27 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
         ? 'Add at least one action.'
         : Object.values(drafts).some((draft) => !draft.valid)
           ? 'Correct the invalid settings before saving.'
-          : missingParams
-            ? 'Fill in the required step settings.'
-            : '';
+          : '';
+  const missingHint = firstIncomplete
+    ? `Step ${firstIncomplete.index + 1}: ${firstIncomplete.fields
+        .map(
+          (name) =>
+            parameterLabel(firstIncomplete.step.type, name) ??
+            firstIncomplete.block?.params.properties?.[name]?.title ??
+            name,
+        )
+        .join(', ')} required`
+    : '';
+  const saveHint = setupHint || missingHint;
+
+  function openMissingSettings() {
+    if (!firstIncomplete) return;
+    setSelectedId(firstIncomplete.step.id);
+    setMobileView('settings');
+    requestAnimationFrame(() => {
+      document.getElementById(`param-${firstIncomplete.fields[0]}`)?.focus();
+    });
+  }
 
   function selectTrigger(type: string) {
     const block = triggers.find((entry) => entry.id === type);
@@ -187,6 +207,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
     data: {
       label: blockLabel(step.type),
       preview: stepPreview(step),
+      missing: missingSettings.find((entry) => entry.step.id === step.id)?.fields.length ?? 0,
       order: index + 1,
       kind: step.kind,
       last: index === steps.length - 1,
@@ -211,6 +232,7 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
         help={parameterHelp(selected.type, key)}
         value={selected.params?.[key]}
         required={requiredKeys.includes(key)}
+        missing={requiredKeys.includes(key) && selected.params?.[key] === undefined}
         onChange={(value) => updateParam(selected.id, key, value)}
         draft={drafts[`${selected.id}:${key}`]}
         onDraftChange={(text, valid) =>
@@ -244,7 +266,18 @@ function Editor({ catalogue, workflow }: { catalogue: Catalogue; workflow?: Work
             </button>
             {saveHint && (
               <small id="save-hint" role="status">
-                {saveHint}
+                {!setupHint && firstIncomplete ? (
+                  <button
+                    className="builder-missing-link"
+                    type="button"
+                    onClick={openMissingSettings}
+                  >
+                    {saveHint}
+                    {missingSettings.length > 1 && ` · +${missingSettings.length - 1} more`}
+                  </button>
+                ) : (
+                  saveHint
+                )}
               </small>
             )}
           </div>
