@@ -204,6 +204,7 @@ Trigger blocks return a list of events `{ key, data }`. `key` is the provider's 
 | -------------------------------------- | ---------------------------------------------------------- |
 | [`docs/database.md`](docs/database.md) | Tables, workflow JSON format, relations                    |
 | [`docs/auth.md`](docs/auth.md)         | Token strategy, protected routes, error codes              |
+| [`docs/demo-mvp.md`](docs/demo-mvp.md) | MVP demo: GitHub push → condition → Discord + HTTP call    |
 | [`docs/adr/`](docs/adr/)               | Architecture decision records (why we chose what we chose) |
 | http://localhost:8080/docs             | Live API reference                                         |
 

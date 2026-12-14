@@ -1,0 +1,36 @@
+{
+  "name": "Demo MVP: push on main",
+  "definition": {
+    "nodes": [
+      { "id": "trigger", "kind": "trigger", "type": "webhook.received", "params": {} },
+      {
+        "id": "check",
+        "kind": "condition",
+        "type": "core.if",
+        "params": { "left": "{{ trigger.ref }}", "operator": "equals", "right": "refs/heads/main" }
+      },
+      {
+        "id": "discord",
+        "kind": "reaction",
+        "type": "discord.send_message",
+        "branch": "true",
+        "params": {
+          "webhookUrl": "__DISCORD_WEBHOOK_URL__",
+          "content": "Push on main in {{ trigger.repository }} by {{ trigger.sender }}"
+        }
+      },
+      {
+        "id": "notify",
+        "kind": "reaction",
+        "type": "http.request",
+        "branch": "true",
+        "params": {
+          "url": "__TEST_ENDPOINT_URL__",
+          "method": "POST",
+          "headers": { "content-type": "application/json" },
+          "body": "{\"repository\":\"{{ trigger.repository }}\",\"ref\":\"{{ trigger.ref }}\",\"sender\":\"{{ trigger.sender }}\"}"
+        }
+      }
+    ]
+  }
+}
