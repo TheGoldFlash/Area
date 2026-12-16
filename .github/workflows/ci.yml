@@ -10,6 +10,31 @@ on:
     branches: [main]
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      build: ${{ steps.filter.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'package.json'
+              - 'package-lock.json'
+            build:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'mobile/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '**/Dockerfile'
+              - 'docker-compose*.yml'
+              - '.env.example'
+
   conventions:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -44,6 +69,8 @@ jobs:
       - run: npm run lint
 
   test:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -72,28 +99,13 @@ jobs:
       - run: npm ci
       - run: npm test -w backend
 
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      build: ${{ steps.filter.outputs.build }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            build:
-              - 'backend/**'
-              - 'frontend/**'
-              - 'mobile/**'
-              - 'package.json'
-              - 'package-lock.json'
-              - '**/Dockerfile'
-              - 'docker-compose*.yml'
-              - '.env.example'
-
   build:
     needs: [changes, lint, test]
+    if: >-
+      always()
+      && needs.changes.outputs.build == 'true'
+      && needs.lint.result == 'success'
+      && (needs.test.result == 'success' || needs.test.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,8 +124,14 @@ jobs:
         run: docker compose down -v
 
   mirror:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [lint, test, build]
+    if: >-
+      always()
+      && github.event_name == 'push'
+      && github.ref == 'refs/heads/main'
+      && needs.lint.result == 'success'
+      && (needs.test.result == 'success' || needs.test.result == 'skipped')
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
