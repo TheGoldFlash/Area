@@ -72,8 +72,28 @@ jobs:
       - run: npm ci
       - run: npm test -w backend
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            build:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'mobile/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '**/Dockerfile'
+              - 'docker-compose*.yml'
+              - '.env.example'
+
   build:
-    needs: [lint, test]
+    needs: [changes, lint, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
